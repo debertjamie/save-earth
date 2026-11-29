@@ -38,6 +38,8 @@ public partial class MainWindow : Window
         DashboardItem.IsChecked = page is DashboardPage;
         TrackerItem.IsChecked = page is DailyTrackerPage;
         ChallengesItem.IsChecked = page is ChallengesPage;
+        SurveyItem.IsChecked = page is SurveyPage;
+        AdminItem.IsChecked = page is AdminPage;
 
         ModeText.Text = Database.IsAvailable ? "Mode: Database" : "Mode: Offline";
         ModeDot.Fill = (Brush)FindResource(Database.IsAvailable ? "LimeBrush" : "WarnBrush");
@@ -53,7 +55,7 @@ public partial class MainWindow : Window
         BrandText.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
         ModeText.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
 
-        foreach (var item in new[] { DashboardItem, TrackerItem, ChallengesItem, LogoutItem })
+        foreach (var item in new[] { DashboardItem, TrackerItem, ChallengesItem, SurveyItem, AdminItem, LogoutItem })
         {
             item.Content = compact ? null : item.ToolTip;
         }
@@ -64,6 +66,10 @@ public partial class MainWindow : Window
     private void Tracker_Click(object sender, RoutedEventArgs e) => NavService.Go(new DailyTrackerPage());
 
     private void Challenges_Click(object sender, RoutedEventArgs e) => NavService.Go(new ChallengesPage());
+
+    private void Survey_Click(object sender, RoutedEventArgs e) => NavService.Go(new SurveyPage());
+
+    private void Admin_Click(object sender, RoutedEventArgs e) => NavService.Go(new AdminPage());
 
     private void Logout_Click(object sender, RoutedEventArgs e)
     {

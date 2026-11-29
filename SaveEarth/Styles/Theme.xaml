@@ -257,6 +257,52 @@
         </Setter>
     </Style>
 
+    <Style x:Key="TileOption" TargetType="RadioButton">
+        <Setter Property="Foreground" Value="{StaticResource TextBrush}"/>
+        <Setter Property="FontSize" Value="14"/>
+        <Setter Property="FontWeight" Value="SemiBold"/>
+        <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="Margin" Value="6"/>
+        <Setter Property="Template">
+            <Setter.Value>
+                <ControlTemplate TargetType="RadioButton">
+                    <Border x:Name="Bg" Background="White" BorderBrush="{StaticResource LineBrush}"
+                            BorderThickness="2" CornerRadius="14" Padding="16" MinHeight="120">
+                        <Grid>
+                            <TextBlock x:Name="Check" Text="&#xE73E;" Style="{StaticResource Icon}" FontSize="14"
+                                       Foreground="{StaticResource LeafBrush}" Visibility="Hidden"
+                                       HorizontalAlignment="Right" VerticalAlignment="Top"/>
+                            <StackPanel VerticalAlignment="Center">
+                                <Border Width="40" Height="40" CornerRadius="12" Background="{StaticResource MintBrush}"
+                                        HorizontalAlignment="Left" Margin="0,0,0,12">
+                                    <TextBlock Text="{TemplateBinding Tag}" Style="{StaticResource Icon}"
+                                               Foreground="{StaticResource LeafBrush}" HorizontalAlignment="Center"/>
+                                </Border>
+                                <ContentPresenter>
+                                    <ContentPresenter.Resources>
+                                        <Style TargetType="TextBlock">
+                                            <Setter Property="TextWrapping" Value="Wrap"/>
+                                        </Style>
+                                    </ContentPresenter.Resources>
+                                </ContentPresenter>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                    <ControlTemplate.Triggers>
+                        <Trigger Property="IsMouseOver" Value="True">
+                            <Setter TargetName="Bg" Property="BorderBrush" Value="#9CC9AE"/>
+                        </Trigger>
+                        <Trigger Property="IsChecked" Value="True">
+                            <Setter TargetName="Bg" Property="BorderBrush" Value="{StaticResource LeafBrush}"/>
+                            <Setter TargetName="Bg" Property="Background" Value="#F3FAF5"/>
+                            <Setter TargetName="Check" Property="Visibility" Value="Visible"/>
+                        </Trigger>
+                    </ControlTemplate.Triggers>
+                </ControlTemplate>
+            </Setter.Value>
+        </Setter>
+    </Style>
+
     <Style x:Key="TabOption" TargetType="RadioButton">
         <Setter Property="Foreground" Value="{StaticResource MutedBrush}"/>
         <Setter Property="FontSize" Value="14"/>
