@@ -142,3 +142,6 @@ publish/
 Distribusi/
 
 snapshot/
+
+.env
+node_modules/
