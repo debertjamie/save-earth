@@ -1,5 +1,3 @@
-using System.Linq;
-
 namespace SaveEarth.Services;
 
 public class RecommendationEngine
@@ -27,33 +25,6 @@ public class RecommendationEngine
         }
 
         recommendations.Add("Lebih sering mendaur ulang dan hindari produk sekali pakai");
-        return recommendations;
-    }
-
-    public List<string> GenerateRecommendations(double totalEmissionKg, string? latestActivityType = null)
-    {
-        ArgumentOutOfRangeException.ThrowIfNegative(totalEmissionKg);
-
-        var recommendations = new List<string>();
-
-        if (string.Equals(latestActivityType, "Driving", StringComparison.OrdinalIgnoreCase))
-        {
-            recommendations.Add("Coba kombinasikan perjalanan jarak dekat dengan berjalan kaki, bersepeda, atau transportasi umum.");
-        }
-
-        if (totalEmissionKg >= 10.0)
-        {
-            recommendations.Add("Emisi harian cukup tinggi: batasi penggunaan AC atau perangkat berdaya besar dan pilih makanan berbasis nabati.");
-        }
-        else if (totalEmissionKg >= 4.0)
-        {
-            recommendations.Add("Emisi berada di tingkat menengah: matikan lampu dan pengisi daya saat tidak digunakan.");
-        }
-        else
-        {
-            recommendations.Add("Emisi harian tergolong rendah: pertahankan kebiasaan hemat energi dan ikuti tantangan harian!");
-        }
-
         return recommendations;
     }
 

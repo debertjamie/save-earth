@@ -144,4 +144,4 @@ Distribusi/
 snapshot/
 
 .env
-node_modules/
+.vs/

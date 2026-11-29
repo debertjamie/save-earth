@@ -15,6 +15,7 @@ public class AppState
     private readonly Dictionary<string, DailyTracking> _todayTracking = new();
     private readonly List<Challenge> _challenges;
     private readonly SaveEarthRepository _repository = new();
+    private readonly RecommendationEngine _recommendationEngine = new();
 
     public User? CurrentUser { get; private set; }
     public string? LastRegisterError { get; private set; }
@@ -247,23 +248,10 @@ public class AppState
 
         return 0f;
     }
+
     public int GetCurrentPoints()
     {
         return CurrentUser?.TotalPoints ?? 0;
-    }
-
-    private readonly RecommendationEngine _recommendationEngine = new();
-
-    public List<string> GetTodayRecommendations(string? latestActivityType = null)
-    {
-        float todayEmission = GetTodayEmission();
-
-        if (!string.IsNullOrWhiteSpace(latestActivityType))
-        {
-            return _recommendationEngine.GenerateRecommendations((double)todayEmission, latestActivityType);
-        }
-
-        return _recommendationEngine.GenerateRecommendations(todayEmission);
     }
 
     public string[] GetTodaySuggestions(int? usAqi = null)
