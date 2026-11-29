@@ -1,3 +1,5 @@
+using System.Linq;
+
 namespace SaveEarth.Services;
 
 public class RecommendationEngine
@@ -13,18 +15,45 @@ public class RecommendationEngine
         var recommendations = new List<string>();
         if (totalEmissions >= 20.0f)
         {
-            recommendations.Add("Use public transportation for more trips");
+            recommendations.Add("Gunakan transportasi umum untuk lebih banyak perjalanan");
         }
         if (totalEmissions >= 10.0f)
         {
-            recommendations.Add("Reduce meat consumption");
+            recommendations.Add("Kurangi konsumsi daging");
         }
         if (totalEmissions >= 5.0f)
         {
-            recommendations.Add("Reduce household electricity use");
+            recommendations.Add("Kurangi penggunaan listrik rumah tangga");
         }
 
-        recommendations.Add("Recycle more and avoid single-use products");
+        recommendations.Add("Lebih sering mendaur ulang dan hindari produk sekali pakai");
+        return recommendations;
+    }
+
+    public List<string> GenerateRecommendations(double totalEmissionKg, string? latestActivityType = null)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(totalEmissionKg);
+
+        var recommendations = new List<string>();
+
+        if (string.Equals(latestActivityType, "Driving", StringComparison.OrdinalIgnoreCase))
+        {
+            recommendations.Add("Coba kombinasikan perjalanan jarak dekat dengan berjalan kaki, bersepeda, atau transportasi umum.");
+        }
+
+        if (totalEmissionKg >= 10.0)
+        {
+            recommendations.Add("Emisi harian cukup tinggi: batasi penggunaan AC atau perangkat berdaya besar dan pilih makanan berbasis nabati.");
+        }
+        else if (totalEmissionKg >= 4.0)
+        {
+            recommendations.Add("Emisi berada di tingkat menengah: matikan lampu dan pengisi daya saat tidak digunakan.");
+        }
+        else
+        {
+            recommendations.Add("Emisi harian tergolong rendah: pertahankan kebiasaan hemat energi dan ikuti tantangan harian!");
+        }
+
         return recommendations;
     }
 

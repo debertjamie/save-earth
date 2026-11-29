@@ -247,9 +247,31 @@ public class AppState
 
         return 0f;
     }
-
     public int GetCurrentPoints()
     {
         return CurrentUser?.TotalPoints ?? 0;
+    }
+
+    private readonly RecommendationEngine _recommendationEngine = new();
+
+    public List<string> GetTodayRecommendations(string? latestActivityType = null)
+    {
+        float todayEmission = GetTodayEmission();
+
+        if (!string.IsNullOrWhiteSpace(latestActivityType))
+        {
+            return _recommendationEngine.GenerateRecommendations((double)todayEmission, latestActivityType);
+        }
+
+        return _recommendationEngine.GenerateRecommendations(todayEmission);
+    }
+
+    public string[] GetTodaySuggestions(int? usAqi = null)
+    {
+        float todayEmission = GetTodayEmission();
+
+        return usAqi.HasValue
+            ? _recommendationEngine.GetSuggestions(todayEmission, usAqi.Value)
+            : _recommendationEngine.GetSuggestions(todayEmission);
     }
 }
