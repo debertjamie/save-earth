@@ -1,106 +1,146 @@
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Media;
 using SaveEarth.Services;
 
 namespace SaveEarth.Views;
 
 public partial class LoginPage : Page
 {
-    private bool _registerMode;
+    private bool RegisterMode => RegisterTab.IsChecked == true;
 
-    public LoginPage()
+    private string Password => PasswordText.Visibility == Visibility.Visible ? PasswordText.Text : PasswordBox.Password;
+
+    public LoginPage(bool registerMode = false)
     {
         InitializeComponent();
+
+        RegisterTab.IsChecked = registerMode;
         ApplyMode();
-        ModeStatusText.Text = Database.IsAvailable ? "Mode: Database" : "Mode: Offline (data tidak tersimpan)";
+
+        ModeStatusText.Text = Database.IsAvailable
+            ? "Mode: Database · Terhubung"
+            : "Mode: Offline · data tidak tersimpan";
+        ModeDot.Fill = (Brush)FindResource(Database.IsAvailable ? "GoodBrush" : "WarnBrush");
     }
 
     private void ApplyMode()
     {
-        if (_registerMode)
+        if (!IsInitialized) return;
+
+        HeaderText.Text = RegisterMode ? "Buat akun baru" : "Masuk ke akunmu";
+        SubheaderText.Text = RegisterMode
+            ? "Daftar untuk mulai mencatat jejak karbonmu."
+            : "Lanjutkan perjalanan hijaumu hari ini.";
+        PrimaryButton.Content = RegisterMode ? "Daftar" : "Masuk";
+        NamePanel.Visibility = RegisterMode ? Visibility.Visible : Visibility.Collapsed;
+
+        ShowError(null);
+        EmailError.Visibility = Visibility.Collapsed;
+    }
+
+    private void Tab_Checked(object sender, RoutedEventArgs e) => ApplyMode();
+
+    private void Back_Click(object sender, RoutedEventArgs e) => NavService.Go(new WelcomePage());
+
+    private void Email_TextChanged(object sender, TextChangedEventArgs e)
+    {
+        EmailError.Visibility = Visibility.Collapsed;
+    }
+
+    private void ShowPassword_Click(object sender, RoutedEventArgs e)
+    {
+        var showing = PasswordText.Visibility == Visibility.Visible;
+
+        if (showing)
         {
-            HeaderText.Text = "Register";
-            NamePanel.Visibility = Visibility.Visible;
-            PrimaryButton.Content = "Register";
-            ToggleButton.Content = "Have an account? Login";
+            PasswordBox.Password = PasswordText.Text;
+            PasswordText.Visibility = Visibility.Collapsed;
+            PasswordBox.Visibility = Visibility.Visible;
         }
         else
         {
-            HeaderText.Text = "Login";
-            NamePanel.Visibility = Visibility.Collapsed;
-            PrimaryButton.Content = "Login";
-            ToggleButton.Content = "Need an account? Register";
+            PasswordText.Text = PasswordBox.Password;
+            PasswordBox.Visibility = Visibility.Collapsed;
+            PasswordText.Visibility = Visibility.Visible;
         }
 
-        ErrorText.Text = string.Empty;
-    }
-
-    private void ToggleButton_Click(object sender, RoutedEventArgs e)
-    {
-        _registerMode = !_registerMode;
-        ApplyMode();
+        ShowPasswordButton.ToolTip = showing ? "Tampilkan password" : "Sembunyikan password";
     }
 
     private void PrimaryButton_Click(object sender, RoutedEventArgs e)
     {
-        if (_registerMode)
+        ShowError(null);
+
+        var email = EmailBox.Text.Trim();
+        if (!LooksLikeEmail(email))
         {
-            Register();
+            EmailError.Text = "Format email belum valid.";
+            EmailError.Visibility = Visibility.Visible;
+            return;
+        }
+
+        if (RegisterMode)
+        {
+            Register(email);
         }
         else
         {
-            Login();
+            Login(email);
         }
     }
 
-    private void Login()
+    private void Login(string email)
     {
-        var email = EmailBox.Text.Trim();
-        var password = PasswordBox.Password;
-
-        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password))
+        if (string.IsNullOrWhiteSpace(Password))
         {
-            ErrorText.Text = "Please enter your email and password.";
+            ShowError("Masukkan password kamu.");
             return;
         }
 
-        var user = AppState.Current.Login(email, password);
-        if (user is null)
+        if (AppState.Current.Login(email, Password) is null)
         {
-            ErrorText.Text = "Invalid email or password.";
+            ShowError("Email atau password salah.");
             return;
         }
 
         NavService.Go(new DashboardPage());
     }
 
-    private void Register()
+    private void Register(string email)
     {
         var name = NameBox.Text.Trim();
-        var email = EmailBox.Text.Trim();
-        var password = PasswordBox.Password;
 
-        if (string.IsNullOrWhiteSpace(name) ||
-            string.IsNullOrWhiteSpace(email) ||
-            string.IsNullOrWhiteSpace(password))
+        if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(Password))
         {
-            ErrorText.Text = "Please fill in your name, email and password.";
+            ShowError("Lengkapi nama dan password terlebih dahulu.");
             return;
         }
 
-        if (!AppState.Current.RegisterUser(name, email, password))
+        if (!AppState.Current.RegisterUser(name, email, Password))
         {
-            ErrorText.Text = AppState.Current.LastRegisterError ?? "Email already registered or invalid.";
+            ShowError(AppState.Current.LastRegisterError ?? "Pendaftaran gagal. Coba lagi.");
             return;
         }
 
-        var user = AppState.Current.Login(email, password);
-        if (user is null)
+        if (AppState.Current.Login(email, Password) is null)
         {
-            ErrorText.Text = "Could not sign you in. Please try logging in.";
+            ShowError("Akun sudah dibuat, tapi gagal masuk. Silakan masuk lewat tab Masuk.");
             return;
         }
 
         NavService.Go(new DashboardPage());
+    }
+
+    private void ShowError(string? message)
+    {
+        ErrorText.Text = message ?? string.Empty;
+        ErrorBox.Visibility = message is null ? Visibility.Collapsed : Visibility.Visible;
+    }
+
+    private static bool LooksLikeEmail(string email)
+    {
+        var at = email.IndexOf('@');
+        return at > 0 && email.IndexOf('.', at) > at + 1 && !email.EndsWith('.');
     }
 }

@@ -1,13 +1,19 @@
+using System.Globalization;
 using System.Windows;
 using System.Windows.Controls;
+using System.Windows.Input;
+using System.Windows.Media;
 using SaveEarth.Services;
 
 namespace SaveEarth.Views;
 
 public partial class DashboardPage : Page
 {
-    // Simpan AQI terakhir agar bisa dipakai update rekomendasi
-    private int _lastUsAqi = 0;
+    private sealed record Recommendation(string Number, string Text);
+
+    private static readonly CultureInfo Indonesian = new("id-ID");
+
+    private int _lastUsAqi;
 
     public DashboardPage()
     {
@@ -24,94 +30,112 @@ public partial class DashboardPage : Page
             return;
         }
 
-        GreetingText.Text = $"Hi, {user.Name} 👋";
-        PointsText.Text = AppState.Current.GetCurrentPoints().ToString();
-
-        var activeCount = user.Challenges.Count(c => !c.IsCompleted);
-        ActiveChallengesText.Text = activeCount.ToString();
+        GreetingText.Text = $"Halo, {user.Name}";
+        DateText.Text = DateTime.Today.ToString("dddd, d MMMM yyyy", Indonesian);
 
         var emission = AppState.Current.GetTodayEmission();
-        EmissionText.Text = $"{emission:0.##} kg CO₂";
+        EmissionText.Text = emission.ToString("0.##", Indonesian);
+        PointsText.Text = AppState.Current.GetCurrentPoints().ToString("N0", Indonesian);
+        ActiveChallengesText.Text = user.Challenges.Count(c => !c.IsCompleted).ToString();
 
-        RefreshRecommendation(emission);
+        var today = AppState.Current.GetOrCreateTodayTracking();
+        TodayActivityText.Text = string.IsNullOrWhiteSpace(today.ActivityType)
+            ? "Belum ada aktivitas hari ini"
+            : ActivityText.Describe(today.ActivityType, today.ActivityValue);
+
+        ShowRecommendations(emission);
     }
 
-    private void RefreshRecommendation(float emission)
+    private void ShowRecommendations(float emission)
     {
         var suggestions = new RecommendationEngine().GetSuggestions(emission, _lastUsAqi);
-        RecommendationText.Text = suggestions.Length > 0
-            ? suggestions[0]
-            : "Keep up the good work!";
+
+        RecommendationList.ItemsSource = suggestions
+            .Take(4)
+            .Select((text, i) => new Recommendation((i + 1).ToString("00"), text))
+            .ToList();
     }
 
     private async void AirQuality_Click(object sender, RoutedEventArgs e)
     {
         var cityName = CityBox.Text.Trim();
-        if (string.IsNullOrWhiteSpace(cityName))
+        if (cityName.Length == 0)
         {
-            AirQualityText.Text = "⚠️ Masukkan nama kota terlebih dahulu.";
+            ShowAirStatus("Masukkan nama kota terlebih dahulu.");
             return;
         }
 
         AirQualityButton.IsEnabled = false;
-        AirQualityText.Text = "Mencari...";
+        ShowAirStatus("Mencari kota...");
 
-        var cityResult = await AirQualityService.FindCityAsync(cityName);
-        if (cityResult is null)
+        var city = await AirQualityService.FindCityAsync(cityName);
+        if (city is null)
         {
-            AirQualityText.Text = AirQualityService.LastError is null
-                ? "❌ Kota tidak ditemukan."
-                : $"❌ Gagal terhubung: {AirQualityService.LastError}";
+            ShowAirStatus(AirQualityService.LastError is null
+                ? "Kota tidak ditemukan. Coba nama kota lain."
+                : "Gagal terhubung ke layanan kualitas udara. Periksa koneksi internet.");
             AirQualityButton.IsEnabled = true;
             return;
         }
 
-        var (city, lat, lon) = cityResult.Value;
-        AirQualityText.Text = "Mengambil data kualitas udara...";
+        ShowAirStatus("Mengambil data kualitas udara...");
 
-        var aqResult = await AirQualityService.GetAirQualityAsync(lat, lon);
-        if (aqResult is null)
-        {
-            AirQualityText.Text = AirQualityService.LastError is null
-                ? "❌ Gagal mengambil data kualitas udara."
-                : $"❌ Gagal mengambil data: {AirQualityService.LastError}";
-            AirQualityButton.IsEnabled = true;
-            return;
-        }
-
-        var category = AirQualityService.Categorize(aqResult.UsAqi);
-        AirQualityText.Text =
-            $"📍 {city}\n" +
-            $"US AQI: {aqResult.UsAqi}  |  PM2.5: {aqResult.Pm25:0.#} µg/m³\n" +
-            $"Kategori: {category}";
-
-        // Update rekomendasi dengan AQI baru
-        _lastUsAqi = aqResult.UsAqi;
-        var emission = AppState.Current.GetTodayEmission();
-        var suggestions = new RecommendationEngine().GetSuggestions(emission, _lastUsAqi);
-        RecommendationText.Text = suggestions.Length > 0
-            ? string.Join("\n• ", suggestions.Prepend(""))
-            : "Keep up the good work!";
-        if (RecommendationText.Text.StartsWith("\n• "))
-            RecommendationText.Text = "• " + RecommendationText.Text.TrimStart('\n', '•', ' ');
-
+        var air = await AirQualityService.GetAirQualityAsync(city.Value.Lat, city.Value.Lon);
         AirQualityButton.IsEnabled = true;
+
+        if (air is null)
+        {
+            ShowAirStatus("Data kualitas udara belum bisa diambil. Coba lagi nanti.");
+            return;
+        }
+
+        CityText.Text = city.Value.City;
+        AqiText.Text = air.UsAqi.ToString();
+        AqiCategoryText.Text = AirQualityService.Categorize(air.UsAqi);
+        AqiBadge.Background = (Brush)FindResource(air.UsAqi switch
+        {
+            <= 50 => "GoodBrush",
+            <= 100 => "WarnBrush",
+            _ => "BadBrush"
+        });
+        Pm25Text.Text = $"PM2.5: {air.Pm25.ToString("0.#", Indonesian)} µg/m³";
+
+        AirStatusText.Visibility = Visibility.Collapsed;
+        AirResult.Visibility = Visibility.Visible;
+
+        _lastUsAqi = air.UsAqi;
+        ShowRecommendations(AppState.Current.GetTodayEmission());
     }
 
-    private void DailyTracker_Click(object sender, RoutedEventArgs e)
+    private void ShowAirStatus(string message)
     {
-        NavService.Go(new DailyTrackerPage());
+        AirStatusText.Text = message;
+        AirStatusText.Visibility = Visibility.Visible;
+        AirResult.Visibility = Visibility.Collapsed;
     }
 
-    private void Challenges_Click(object sender, RoutedEventArgs e)
+    private void CityBox_KeyDown(object sender, KeyEventArgs e)
     {
-        NavService.Go(new ChallengesPage());
+        if (e.Key == Key.Enter)
+        {
+            AirQuality_Click(sender, e);
+        }
     }
 
-    private void Logout_Click(object sender, RoutedEventArgs e)
+    private void Track_Click(object sender, RoutedEventArgs e) => NavService.Go(new DailyTrackerPage());
+
+    private void Page_SizeChanged(object sender, SizeChangedEventArgs e)
     {
-        AppState.Current.Logout();
-        NavService.Go(new WelcomePage());
+        var compact = e.NewSize.Width < 900;
+
+        Body.Margin = compact ? new Thickness(16, 24, 16, 24) : new Thickness(40, 32, 40, 32);
+        StatsGrid.Columns = compact ? 2 : 4;
+
+        Grid.SetColumn(RecommendationCard, compact ? 0 : 1);
+        Grid.SetRow(RecommendationCard, compact ? 1 : 0);
+        Grid.SetColumnSpan(AirCard, compact ? 2 : 1);
+        Grid.SetColumnSpan(RecommendationCard, compact ? 2 : 1);
+        AirCard.Margin = compact ? new Thickness(0, 0, 0, 16) : new Thickness(0, 0, 8, 16);
+        RecommendationCard.Margin = compact ? new Thickness(0, 0, 0, 16) : new Thickness(8, 0, 0, 16);
     }
 }
-
