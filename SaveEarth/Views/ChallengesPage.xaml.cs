@@ -6,15 +6,27 @@ namespace SaveEarth.Views;
 
 public partial class ChallengesPage : Page
 {
-    private sealed record ChallengeRow(
+    private sealed record ChallengeCard(
         string ChallengeId,
+        string Icon,
         string Title,
         string Description,
-        string RewardText,
+        string PointsText,
+        string DurationText,
         bool CanJoin,
-        string JoinLabel);
+        string ButtonText,
+        float Progress,
+        string ProgressText,
+        Visibility ProgressVisibility);
 
-    private sealed record ActiveRow(string Title);
+    public static readonly DependencyProperty CardColumnsProperty =
+        DependencyProperty.Register(nameof(CardColumns), typeof(int), typeof(ChallengesPage), new PropertyMetadata(2));
+
+    public int CardColumns
+    {
+        get => (int)GetValue(CardColumnsProperty);
+        set => SetValue(CardColumnsProperty, value);
+    }
 
     public ChallengesPage()
     {
@@ -31,59 +43,75 @@ public partial class ChallengesPage : Page
 
     private void Refresh()
     {
+        if (!IsInitialized) return;
+
         var user = AppState.Current.CurrentUser;
-        if (user is null)
-        {
-            NavService.Go(new LoginPage());
-            return;
-        }
+        if (user is null) return;
 
-        var joinedIds = user.Challenges
+        var running = user.Challenges
             .Where(c => !c.IsCompleted)
-            .Select(c => c.ChallengeId)
-            .ToHashSet();
+            .ToDictionary(c => c.ChallengeId);
 
-        var rows = AppState.Current.GetChallenges()
+        var cards = AppState.Current.GetChallenges()
+            .Where(c => AllTab.IsChecked == true || running.ContainsKey(c.ChallengeId))
             .Select(c =>
             {
-                var joined = joinedIds.Contains(c.ChallengeId);
-                return new ChallengeRow(
+                var joined = running.TryGetValue(c.ChallengeId, out var userChallenge);
+                var progress = userChallenge?.Progress ?? 0f;
+
+                return new ChallengeCard(
                     c.ChallengeId,
+                    IconFor(c.ChallengeId),
                     c.Title,
                     c.Description,
-                    $"{c.RewardPoints} pts · {c.TargetDays} days",
+                    $"+{c.RewardPoints} poin",
+                    $"{c.TargetDays} hari",
                     !joined,
-                    joined ? "Joined" : "Join");
+                    joined ? "Sedang diikuti" : "Ikuti",
+                    progress,
+                    $"{progress:0}%",
+                    joined ? Visibility.Visible : Visibility.Collapsed);
             })
             .ToList();
 
-        ChallengesList.ItemsSource = rows;
+        ChallengeList.ItemsSource = cards;
+        EmptyText.Visibility = cards.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
 
-        var active = user.Challenges
-            .Where(c => !c.IsCompleted)
-            .Select(c =>
-            {
-                var catalog = AppState.Current.GetChallenges()
-                    .FirstOrDefault(x => x.ChallengeId == c.ChallengeId);
-                return new ActiveRow(catalog?.Title ?? c.ChallengeId);
-            })
-            .ToList();
-
-        ActiveList.ItemsSource = active;
-        NoActiveText.Visibility = active.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
+        PointsText.Text = AppState.Current.GetCurrentPoints().ToString("N0");
+        JoinedText.Text = running.Count == 0
+            ? "Belum ada challenge yang diikuti."
+            : $"{running.Count} challenge sedang diikuti.";
     }
+
+    private static string IconFor(string challengeId) => challengeId switch
+    {
+        "public-transport" => "",
+        "lights-off" => "",
+        "short-showers" => "",
+        _ => ""
+    };
+
+    private void Filter_Checked(object sender, RoutedEventArgs e) => Refresh();
 
     private void Join_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is Button button && button.Tag is string challengeId)
+        if (sender is Button { Tag: string challengeId })
         {
             AppState.Current.JoinChallenge(challengeId);
             Refresh();
         }
     }
 
-    private void Back_Click(object sender, RoutedEventArgs e)
+    private void Page_SizeChanged(object sender, SizeChangedEventArgs e)
     {
-        NavService.Go(new DashboardPage());
+        var compact = e.NewSize.Width < 900;
+
+        Body.Margin = compact ? new Thickness(16, 24, 16, 24) : new Thickness(40, 32, 40, 32);
+        CardColumns = e.NewSize.Width < 560 ? 1 : e.NewSize.Width > 1300 ? 3 : 2;
+
+        SideColumn.Width = compact ? new GridLength(0) : new GridLength(300);
+        Grid.SetColumn(PointsCard, compact ? 0 : 1);
+        Grid.SetRow(PointsCard, compact ? 1 : 0);
+        PointsCard.Margin = compact ? new Thickness(0, 0, 0, 16) : new Thickness(16, 0, 0, 16);
     }
 }

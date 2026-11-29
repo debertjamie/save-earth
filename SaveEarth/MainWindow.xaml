@@ -1,12 +1,58 @@
-﻿<Window x:Class="SaveEarth.MainWindow"
+<Window x:Class="SaveEarth.MainWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Save Earth"
-        Height="650"
-        Width="450"
-        WindowStartupLocation="CenterScreen"
-        Background="#F3F4F6">
+        Width="1280" Height="820"
+        MinWidth="720" MinHeight="600"
+        Background="{StaticResource PageBrush}"
+        FontFamily="{StaticResource BodyFont}"
+        SizeChanged="Window_SizeChanged">
 
-    <Frame x:Name="MainFrame"
-           NavigationUIVisibility="Hidden"/>
+    <Grid>
+        <Grid.ColumnDefinitions>
+            <ColumnDefinition Width="Auto"/>
+            <ColumnDefinition Width="*"/>
+        </Grid.ColumnDefinitions>
+
+        <Border x:Name="Sidebar" Width="248" Background="{StaticResource ForestBrush}" Padding="12,24"
+                Visibility="Collapsed">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Top" Orientation="Horizontal" Margin="10,0,0,32">
+                    <Border Width="36" Height="36" CornerRadius="10" Background="{StaticResource LimeBrush}">
+                        <TextBlock Text="&#xE774;" Style="{StaticResource Icon}" FontSize="18"
+                                   Foreground="{StaticResource ForestBrush}" HorizontalAlignment="Center"/>
+                    </Border>
+                    <StackPanel x:Name="BrandText" Margin="12,0,0,0" VerticalAlignment="Center">
+                        <TextBlock Text="Save Earth" FontFamily="{StaticResource DisplayFont}" FontSize="17"
+                                   FontWeight="Bold" Foreground="White"/>
+                        <TextBlock Text="Pelacak jejak karbon" FontSize="11" Foreground="#A9C8B6"/>
+                    </StackPanel>
+                </StackPanel>
+
+                <StackPanel DockPanel.Dock="Bottom">
+                    <Border x:Name="ModeChip" Background="{StaticResource ForestDarkBrush}" CornerRadius="10"
+                            Padding="12,8" Margin="0,0,0,8">
+                        <StackPanel Orientation="Horizontal">
+                            <Ellipse x:Name="ModeDot" Width="8" Height="8" Fill="{StaticResource LimeBrush}"/>
+                            <TextBlock x:Name="ModeText" Text="Mode: Database" FontSize="12" Foreground="#CFE3D7"
+                                       Margin="8,0,0,0"/>
+                        </StackPanel>
+                    </Border>
+                    <RadioButton x:Name="LogoutItem" Style="{StaticResource NavItem}" Tag="&#xE7E8;"
+                                 Content="Keluar" ToolTip="Keluar" Click="Logout_Click"/>
+                </StackPanel>
+
+                <StackPanel>
+                    <RadioButton x:Name="DashboardItem" GroupName="Nav" Style="{StaticResource NavItem}"
+                                 Tag="&#xE80F;" Content="Dashboard" ToolTip="Dashboard" Click="Dashboard_Click"/>
+                    <RadioButton x:Name="TrackerItem" GroupName="Nav" Style="{StaticResource NavItem}"
+                                 Tag="&#xE787;" Content="Daily Tracker" ToolTip="Daily Tracker" Click="Tracker_Click"/>
+                    <RadioButton x:Name="ChallengesItem" GroupName="Nav" Style="{StaticResource NavItem}"
+                                 Tag="&#xE7C1;" Content="Challenges" ToolTip="Challenges" Click="Challenges_Click"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <Frame x:Name="MainFrame" Grid.Column="1" NavigationUIVisibility="Hidden"/>
+    </Grid>
 </Window>
