@@ -43,12 +43,12 @@ public partial class DashboardPage : Page
             ? "Belum ada aktivitas hari ini"
             : ActivityText.Describe(today.ActivityType, today.ActivityValue);
 
-        ShowRecommendations(emission);
+        ShowRecommendations();
     }
 
-    private void ShowRecommendations(float emission)
+    private void ShowRecommendations()
     {
-        var suggestions = new RecommendationEngine().GetSuggestions(emission, _lastUsAqi);
+        var suggestions = AppState.Current.GetTodaySuggestions(_lastUsAqi);
 
         RecommendationList.ItemsSource = suggestions
             .Take(4)
@@ -104,7 +104,7 @@ public partial class DashboardPage : Page
         AirResult.Visibility = Visibility.Visible;
 
         _lastUsAqi = air.UsAqi;
-        ShowRecommendations(AppState.Current.GetTodayEmission());
+        ShowRecommendations();
     }
 
     private void ShowAirStatus(string message)

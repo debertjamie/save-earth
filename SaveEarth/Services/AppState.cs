@@ -15,6 +15,7 @@ public class AppState
     private readonly Dictionary<string, DailyTracking> _todayTracking = new();
     private readonly List<Challenge> _challenges;
     private readonly SaveEarthRepository _repository = new();
+    private readonly RecommendationEngine _recommendationEngine = new();
 
     public User? CurrentUser { get; private set; }
     public string? LastRegisterError { get; private set; }
@@ -251,5 +252,14 @@ public class AppState
     public int GetCurrentPoints()
     {
         return CurrentUser?.TotalPoints ?? 0;
+    }
+
+    public string[] GetTodaySuggestions(int? usAqi = null)
+    {
+        float todayEmission = GetTodayEmission();
+
+        return usAqi.HasValue
+            ? _recommendationEngine.GetSuggestions(todayEmission, usAqi.Value)
+            : _recommendationEngine.GetSuggestions(todayEmission);
     }
 }
