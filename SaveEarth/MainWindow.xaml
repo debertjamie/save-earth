@@ -4,7 +4,6 @@
         Title="Save Earth"
         Width="1280" Height="820"
         MinWidth="720" MinHeight="600"
-        WindowStartupLocation="CenterScreen"
         Background="{StaticResource PageBrush}"
         FontFamily="{StaticResource BodyFont}"
         SizeChanged="Window_SizeChanged">

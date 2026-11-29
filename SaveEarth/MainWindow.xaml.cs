@@ -13,7 +13,20 @@ public partial class MainWindow : Window
     public MainWindow()
     {
         InitializeComponent();
+        FitToScreen();
         Navigate(new WelcomePage());
+    }
+
+    private void FitToScreen()
+    {
+        var screen = SystemParameters.WorkArea;
+        Width = Math.Min(Width, screen.Width - 40);
+        Height = Math.Min(Height, screen.Height - 40);
+        MinHeight = Math.Min(MinHeight, Height);
+
+        WindowStartupLocation = WindowStartupLocation.Manual;
+        Left = screen.Left + (screen.Width - Width) / 2;
+        Top = screen.Top + (screen.Height - Height) / 2;
     }
 
     public void Navigate(Page page)
