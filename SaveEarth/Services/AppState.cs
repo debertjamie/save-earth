@@ -22,8 +22,6 @@ public class AppState
 
     private AppState()
     {
-        Database.Initialize();
-
         _challenges = new List<Challenge>
         {
             new Challenge(
@@ -79,13 +77,14 @@ public class AppState
         try
         {
             var user = new User(Guid.NewGuid().ToString(), name, email, password);
-            _usersByEmail[key] = user;
 
-            if (Database.IsAvailable)
+            if (Database.IsAvailable && !_repository.TryAddUser(user))
             {
-                _repository.TryAddUser(user);
+                LastRegisterError = "Akun gagal disimpan ke database. Periksa koneksi lalu coba lagi.";
+                return false;
             }
 
+            _usersByEmail[key] = user;
             return true;
         }
         catch (ArgumentException ex)

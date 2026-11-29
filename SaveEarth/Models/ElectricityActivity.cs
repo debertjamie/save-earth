@@ -6,7 +6,7 @@ public class ElectricityActivity : EmissionActivity
     public override string ActivityType => "electricity";
 
     // protected: override property EmissionFactor dari base class
-    protected override float EmissionFactor => 0.0005f;
+    protected override float EmissionFactor => 0.5f;
 
     // public: constructor dapat dipanggil dari luar class
     public ElectricityActivity(float value) : base(value)
@@ -14,5 +14,5 @@ public class ElectricityActivity : EmissionActivity
     }
 
     // public: override method Describe dari base class
-    public override string Describe() => $"Used {Value:0.##} Wh of electricity";
+    public override string Describe() => $"Used {Value:0.##} kWh of electricity";
 }

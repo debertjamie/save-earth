@@ -115,7 +115,7 @@ public partial class DashboardPage : Page
 
     private void CityBox_KeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Enter)
+        if (e.Key == Key.Enter && AirQualityButton.IsEnabled)
         {
             AirQuality_Click(sender, e);
         }
