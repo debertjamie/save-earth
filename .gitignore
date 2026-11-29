@@ -140,3 +140,5 @@ publish/
 
 # Distribusi folder (contains exe built artifact)
 Distribusi/
+
+snapshot/
