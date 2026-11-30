@@ -63,10 +63,12 @@ public static class Database
 
     // ── Connection string resolution ──────────────────────────────────────────
 
-    private static string? ResolveConnectionString()
+    private static string? ResolveConnectionString() => ResolveSetting("SAVEEARTH_DB", "ConnectionString");
+
+    private static string? ResolveSetting(string environmentVariable, string jsonKey)
     {
         // 1. Environment variable
-        var env = Environment.GetEnvironmentVariable("SAVEEARTH_DB");
+        var env = Environment.GetEnvironmentVariable(environmentVariable);
         if (!string.IsNullOrWhiteSpace(env))
             return env;
 
@@ -79,7 +81,7 @@ public static class Database
         {
             using var stream = File.OpenRead(path);
             using var doc = JsonDocument.Parse(stream);
-            if (doc.RootElement.TryGetProperty("ConnectionString", out var prop))
+            if (doc.RootElement.TryGetProperty(jsonKey, out var prop))
                 return prop.GetString();
         }
         catch
@@ -214,32 +216,53 @@ public static class Database
 
     private static void SeedAdmin(NpgsqlConnection conn)
     {
-        const string adminId = "admin-1";
-        const string userSql = """
-            INSERT INTO users (user_id, name, email, password_hash, role, total_points)
-            VALUES (@uid, @name, @email, @hash, 'Admin', 0)
-            ON CONFLICT DO NOTHING;
-            """;
+        // The admin password lives only in appsettings.local.json, never in the repository
+        var password = ResolveSetting("SAVEEARTH_ADMIN_PASSWORD", "AdminPassword");
+        if (string.IsNullOrWhiteSpace(password))
+            return;
 
-        using (var cmd = new NpgsqlCommand(userSql, conn))
+        const string adminId = "admin-1";
+        const string email = "admin@saveearth.com";
+
+        string? storedHash;
+        using (var cmd = new NpgsqlCommand("SELECT password_hash FROM users WHERE email = @email AND role = 'Admin';", conn))
         {
+            cmd.Parameters.AddWithValue("email", email);
+            storedHash = cmd.ExecuteScalar() as string;
+        }
+
+        if (storedHash is null)
+        {
+            const string userSql = """
+                INSERT INTO users (user_id, name, email, password_hash, role, total_points)
+                VALUES (@uid, @name, @email, @hash, 'Admin', 0)
+                ON CONFLICT DO NOTHING;
+                """;
+            using var cmd = new NpgsqlCommand(userSql, conn);
             cmd.Parameters.AddWithValue("uid", adminId);
             cmd.Parameters.AddWithValue("name", "Admin Save Earth");
-            cmd.Parameters.AddWithValue("email", "admin@saveearth.com");
-            cmd.Parameters.AddWithValue("hash", PasswordHasher.Hash("Admin12345"));
+            cmd.Parameters.AddWithValue("email", email);
+            cmd.Parameters.AddWithValue("hash", PasswordHasher.Hash(password));
+            cmd.ExecuteNonQuery();
+        }
+        else if (!PasswordHasher.Verify(password, storedHash))
+        {
+            using var cmd = new NpgsqlCommand("UPDATE users SET password_hash = @hash WHERE email = @email AND role = 'Admin';", conn);
+            cmd.Parameters.AddWithValue("hash", PasswordHasher.Hash(password));
+            cmd.Parameters.AddWithValue("email", email);
             cmd.ExecuteNonQuery();
         }
 
+        // Only an account seeded as Admin is promoted, so a user who registered this email first gains nothing
         const string adminSql = """
             INSERT INTO admins (admin_id, user_id, role)
-            VALUES (@aid, @uid, 'Admin')
+            SELECT @aid, user_id, 'Admin' FROM users WHERE email = @email AND role = 'Admin'
             ON CONFLICT DO NOTHING;
             """;
-
         using (var cmd = new NpgsqlCommand(adminSql, conn))
         {
             cmd.Parameters.AddWithValue("aid", adminId);
-            cmd.Parameters.AddWithValue("uid", adminId);
+            cmd.Parameters.AddWithValue("email", email);
             cmd.ExecuteNonQuery();
         }
     }

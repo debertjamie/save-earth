@@ -373,11 +373,16 @@ public class SaveEarthRepository
                 cmd.ExecuteNonQuery();
             }
 
+            using (var cmd = new NpgsqlCommand("DELETE FROM user_answers WHERE survey_id = @sid AND user_id = @uid;", conn, tx))
+            {
+                cmd.Parameters.AddWithValue("sid", response.SurveyId);
+                cmd.Parameters.AddWithValue("uid", response.UserId);
+                cmd.ExecuteNonQuery();
+            }
+
             const string aSql = """
                 INSERT INTO user_answers (answer_id, survey_id, user_id, question_id, answer_text)
-                VALUES (@aid, @sid, @uid, @qid, @text)
-                ON CONFLICT (answer_id) DO UPDATE
-                    SET answer_text = EXCLUDED.answer_text;
+                VALUES (@aid, @sid, @uid, @qid, @text);
                 """;
             foreach (var ans in response.UserAnswers)
             {

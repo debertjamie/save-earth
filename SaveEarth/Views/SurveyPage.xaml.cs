@@ -136,7 +136,8 @@ public partial class SurveyPage : Page
         {
             var question = _questions[i];
             var amount = DemoData.Options[question.QuestionId][_answers[i]!.Value].MonthlyAmount;
-            response.AddUserAnswer(new UserAnswer(user.UserId, question.QuestionId, $"{question.QuestionId}-{_answers[i]}",
+            var answerId = $"{_survey.SurveyId}:{user.UserId}:{question.QuestionId}";
+            response.AddUserAnswer(new UserAnswer(user.UserId, question.QuestionId, answerId,
                 amount.ToString(CultureInfo.InvariantCulture)));
         }
 
