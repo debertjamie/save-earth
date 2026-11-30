@@ -51,7 +51,6 @@ public partial class DashboardPage : Page
         var suggestions = AppState.Current.GetTodaySuggestions(_lastUsAqi);
 
         RecommendationList.ItemsSource = suggestions
-            .Take(4)
             .Select((text, i) => new Recommendation((i + 1).ToString("00"), text))
             .ToList();
     }
@@ -116,7 +115,7 @@ public partial class DashboardPage : Page
 
     private void CityBox_KeyDown(object sender, KeyEventArgs e)
     {
-        if (e.Key == Key.Enter)
+        if (e.Key == Key.Enter && AirQualityButton.IsEnabled)
         {
             AirQuality_Click(sender, e);
         }
