@@ -43,7 +43,7 @@ public partial class AdminPage : Page
         }
 
         var summary = AppState.Current.GetAdminStats();
-        DemoDataBadge.Visibility = Database.IsAvailable ? Visibility.Collapsed : Visibility.Visible;
+        DemoDataBadge.Visibility = summary.IsSample ? Visibility.Visible : Visibility.Collapsed;
         ChallengeNoteText.Text = Database.IsAvailable
             ? "Challenge bawaan tidak bisa dihapus. Challenge baru tersimpan di database."
             : "Challenge bawaan tidak bisa dihapus. Challenge baru hanya tersimpan selama aplikasi terbuka.";

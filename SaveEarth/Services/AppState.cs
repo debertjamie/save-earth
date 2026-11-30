@@ -18,6 +18,7 @@ public class AppState
     private readonly RecommendationEngine _recommendationEngine = new();
 
     private Survey? _activeSurvey;
+    private Admin? _admin;
 
     public User? CurrentUser { get; private set; }
     public bool IsCurrentUserAdmin => CurrentUser?.IsAdmin == true;
@@ -114,6 +115,8 @@ public class AppState
 
     private void LoadUserData(User user)
     {
+        _admin = user.IsAdmin ? new Admin(user.UserId) : null;
+
         if (!Database.IsAvailable) return;
 
         // Load the challenge catalog and active survey once, so pages never query them
@@ -158,6 +161,7 @@ public class AppState
     public void Logout()
     {
         CurrentUser = null;
+        _admin = null;
     }
 
     public IReadOnlyList<Challenge> GetChallenges()
@@ -167,16 +171,14 @@ public class AppState
 
     public Challenge? AddChallenge(string title, string description, int rewardPoints, int targetDays)
     {
-        var challenge = new Challenge(
-            Guid.NewGuid().ToString("N")[..12],
-            title,
-            description,
-            rewardPoints,
-            targetDays,
-            0f);
+        if (_admin is null) return null;
+
+        var challenge = _admin.CreateChallenge(title, description, DateTime.Today, DateTime.Today.AddDays(targetDays));
+        challenge.UpdateRewardPoints(rewardPoints);
 
         if (Database.IsAvailable && !_repository.UpsertChallenge(challenge))
         {
+            _admin.Challenges.Remove(challenge);
             return null;
         }
 
@@ -217,7 +219,7 @@ public class AppState
                 return stats;
         }
         var thisMonth = DemoData.EmissionPerMonth[^1].Kg;
-        return new AdminStats(DemoData.UserCount, thisMonth, 0, DemoData.EmissionPerMonth.ToList());
+        return new AdminStats(DemoData.UserCount, thisMonth, 0, DemoData.EmissionPerMonth.ToList(), IsSample: true);
     }
 
     public bool JoinChallenge(string challengeId)

@@ -4,7 +4,8 @@ using SaveEarth.Models;
 
 namespace SaveEarth.Services;
 
-public record AdminStats(int UserCount, float EmissionThisMonth, int SurveyResponseCount, List<MonthlyEmission> MonthlyEmissions);
+public record AdminStats(int UserCount, float EmissionThisMonth, int SurveyResponseCount, List<MonthlyEmission> MonthlyEmissions,
+    bool IsSample = false);
 
 /// <summary>
 /// All DB queries for SaveEarth. Every method is safe: returns a neutral
