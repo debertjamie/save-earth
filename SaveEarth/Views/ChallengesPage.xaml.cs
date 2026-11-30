@@ -85,11 +85,12 @@ public partial class ChallengesPage : Page
 
     private void Filter_Checked(object sender, RoutedEventArgs e) => Refresh();
 
-    private void Join_Click(object sender, RoutedEventArgs e)
+    private async void Join_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is Button { Tag: string challengeId })
+        if (sender is Button { Tag: string challengeId } button)
         {
-            AppState.Current.JoinChallenge(challengeId);
+            button.IsEnabled = false;
+            await Task.Run(() => AppState.Current.JoinChallenge(challengeId));
             Refresh();
         }
     }

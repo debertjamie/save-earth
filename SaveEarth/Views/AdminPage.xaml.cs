@@ -42,15 +42,22 @@ public partial class AdminPage : Page
             return;
         }
 
-        var summary = AppState.Current.GetAdminStats();
-        DemoDataBadge.Visibility = summary.IsSample ? Visibility.Visible : Visibility.Collapsed;
+        DemoDataBadge.Visibility = Visibility.Collapsed;
         ChallengeNoteText.Text = Database.IsAvailable
             ? "Challenge bawaan tidak bisa dihapus. Challenge baru tersimpan di database."
             : "Challenge bawaan tidak bisa dihapus. Challenge baru hanya tersimpan selama aplikasi terbuka.";
+        ShowChallenges();
+        LoadSummary();
+    }
+
+    private async void LoadSummary()
+    {
+        var summary = await Task.Run(AppState.Current.GetAdminStats);
+
+        DemoDataBadge.Visibility = summary.IsSample ? Visibility.Visible : Visibility.Collapsed;
         ShowSummary(summary);
         ShowChart(summary);
         ShowSurvey(summary);
-        ShowChallenges();
     }
 
     private void ShowSummary(AdminStats summary)
@@ -118,7 +125,7 @@ public partial class AdminPage : Page
 
     private void CancelForm_Click(object sender, RoutedEventArgs e) => CloseForm();
 
-    private void Save_Click(object sender, RoutedEventArgs e)
+    private async void Save_Click(object sender, RoutedEventArgs e)
     {
         var title = TitleBox.Text.Trim();
         var description = DescriptionBox.Text.Trim();
@@ -141,7 +148,12 @@ public partial class AdminPage : Page
             return;
         }
 
-        if (AppState.Current.AddChallenge(title, description, points, days) is null)
+        var button = (Button)sender;
+        button.IsEnabled = false;
+        var added = await Task.Run(() => AppState.Current.AddChallenge(title, description, points, days));
+        button.IsEnabled = true;
+
+        if (added is null)
         {
             ShowFormError("Challenge gagal disimpan ke database. Periksa koneksi lalu coba lagi.");
             return;
@@ -151,12 +163,14 @@ public partial class AdminPage : Page
         ShowChallenges();
     }
 
-    private void Delete_Click(object sender, RoutedEventArgs e)
+    private async void Delete_Click(object sender, RoutedEventArgs e)
     {
-        if (sender is Button { Tag: string challengeId })
+        if (sender is Button { Tag: string challengeId } button)
         {
-            if (!AppState.Current.DeleteChallenge(challengeId))
+            button.IsEnabled = false;
+            if (!await Task.Run(() => AppState.Current.DeleteChallenge(challengeId)))
             {
+                button.IsEnabled = true;
                 ChallengeNoteText.Text = "Challenge gagal dihapus dari database. Periksa koneksi lalu coba lagi.";
                 return;
             }

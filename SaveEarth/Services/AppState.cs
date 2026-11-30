@@ -141,12 +141,9 @@ public class AppState
             user.Challenges.Add(uc);
         }
 
-        // Load today's tracking if available
+        // Load today's tracking, or start an empty one
         var dt = _repository.GetDailyTracking(user.UserId, DateTime.Today);
-        if (dt != null)
-        {
-            _todayTracking[user.UserId] = dt;
-        }
+        _todayTracking[user.UserId] = dt ?? new DailyTracking(user.UserId, DateTime.Today, 0f);
 
         // Load saved survey response if available
         var activeSurvey = GetActiveSurvey();

@@ -134,7 +134,7 @@ public partial class SurveyPage : Page
         }
     }
 
-    private void ShowResult()
+    private async void ShowResult()
     {
         var user = AppState.Current.CurrentUser!;
         var response = new SurveyResponse(_survey.SurveyId, user.UserId);
@@ -149,12 +149,6 @@ public partial class SurveyPage : Page
         }
 
         response.Submit();
-        var saved = AppState.Current.SaveSurveyResponse(response);
-        SurveySaveNoteText.Text = saved
-            ? "Hasil survei tersimpan di database."
-            : Database.IsAvailable
-                ? "Hasil survei gagal disimpan ke database. Periksa koneksi lalu ulangi survei."
-                : "Hasil survei belum tersimpan ke database dan akan hilang saat aplikasi ditutup.";
 
         var total = response.CalculateTotalEmissions(_questions);
         ShowTotal(total);
@@ -162,6 +156,14 @@ public partial class SurveyPage : Page
 
         QuestionView.Visibility = Visibility.Collapsed;
         ResultView.Visibility = Visibility.Visible;
+        SurveySaveNoteText.Text = "Menyimpan hasil survei...";
+
+        var saved = await Task.Run(() => AppState.Current.SaveSurveyResponse(response));
+        SurveySaveNoteText.Text = saved
+            ? "Hasil survei tersimpan di database."
+            : Database.IsAvailable
+                ? "Hasil survei gagal disimpan ke database. Periksa koneksi lalu ulangi survei."
+                : "Hasil survei belum tersimpan ke database dan akan hilang saat aplikasi ditutup.";
     }
 
     private void ShowTotal(float total)
