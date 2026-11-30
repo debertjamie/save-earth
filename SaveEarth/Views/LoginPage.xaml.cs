@@ -1,6 +1,7 @@
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Media;
+using SaveEarth.Models;
 using SaveEarth.Services;
 
 namespace SaveEarth.Views;
@@ -73,7 +74,7 @@ public partial class LoginPage : Page
         ShowError(null);
 
         var email = EmailBox.Text.Trim();
-        if (!LooksLikeEmail(email))
+        if (!User.IsValidEmail(email))
         {
             EmailError.Text = "Format email belum valid.";
             EmailError.Visibility = Visibility.Visible;
@@ -149,11 +150,5 @@ public partial class LoginPage : Page
     {
         ErrorText.Text = message ?? string.Empty;
         ErrorBox.Visibility = message is null ? Visibility.Collapsed : Visibility.Visible;
-    }
-
-    private static bool LooksLikeEmail(string email)
-    {
-        var at = email.IndexOf('@');
-        return at > 0 && email.IndexOf('.', at) > at + 1 && !email.EndsWith('.');
     }
 }

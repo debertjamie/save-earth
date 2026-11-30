@@ -35,7 +35,7 @@ public class AppState
 
         if (string.IsNullOrWhiteSpace(email))
         {
-            LastRegisterError = "Please enter a valid email.";
+            LastRegisterError = "Masukkan email yang valid.";
             return false;
         }
 
@@ -133,12 +133,12 @@ public class AppState
             _activeSurvey = dbSurvey;
         }
 
-        // Load persisted challenges
+        // Load persisted challenges; keep the ones in memory if the query fails
         var dbChallenges = _repository.GetUserChallenges(user.UserId);
-        user.Challenges.Clear();
-        foreach (var uc in dbChallenges)
+        if (dbChallenges is not null)
         {
-            user.Challenges.Add(uc);
+            user.Challenges.Clear();
+            user.Challenges.AddRange(dbChallenges);
         }
 
         // Load today's tracking, or start an empty one
@@ -280,8 +280,11 @@ public class AppState
         }
 
         var userId = CurrentUser.UserId;
-        if (!_todayTracking.TryGetValue(userId, out var tracking))
+        // A log cached before midnight belongs to yesterday, so start today's log fresh
+        if (!_todayTracking.TryGetValue(userId, out var tracking) || tracking.Date.Date != DateTime.Today)
         {
+            tracking = null;
+
             if (Database.IsAvailable)
             {
                 tracking = _repository.GetDailyTracking(userId, DateTime.Today);

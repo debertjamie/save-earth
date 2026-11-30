@@ -37,7 +37,7 @@ public partial class DailyTrackerPage : Page
 
         var activity = SelectedActivity;
         ValueLabel.Text = activity == "electricity" ? "Pemakaian listrik" : "Jarak tempuh";
-        UnitText.Text = ActivityText.Unit(activity);
+        UnitText.Text = EmissionActivityFactory.Create(activity, 0).Unit;
         TipText.Text = activity switch
         {
             "flying" => "Untuk jarak dekat, kereta biasanya menghasilkan emisi jauh lebih kecil daripada pesawat.",
@@ -93,7 +93,7 @@ public partial class DailyTrackerPage : Page
         if (!hasActivity) return;
 
         LoggedIcon.Text = ActivityText.Icon(tracking.ActivityType);
-        LoggedText.Text = ActivityText.Describe(tracking.ActivityType, tracking.ActivityValue);
+        LoggedText.Text = EmissionActivityFactory.Create(tracking.ActivityType, tracking.ActivityValue).Describe();
         LoggedNotes.Text = tracking.Notes;
         LoggedNotes.Visibility = string.IsNullOrWhiteSpace(tracking.Notes) ? Visibility.Collapsed : Visibility.Visible;
     }

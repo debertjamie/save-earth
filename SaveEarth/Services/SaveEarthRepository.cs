@@ -112,10 +112,11 @@ public class SaveEarthRepository
         catch (NpgsqlException) { /* silent */ }
     }
 
-    public List<UserChallenge> GetUserChallenges(string userId)
+    /// <summary>Returns null when the query fails, so callers can tell "none joined" from "could not load".</summary>
+    public List<UserChallenge>? GetUserChallenges(string userId)
     {
         var list = new List<UserChallenge>();
-        if (!Database.IsAvailable) return list;
+        if (!Database.IsAvailable) return null;
         try
         {
             using var conn = Database.Open();
@@ -138,7 +139,7 @@ public class SaveEarthRepository
                 list.Add(uc);
             }
         }
-        catch (NpgsqlException) { /* return whatever we have */ }
+        catch (NpgsqlException) { return null; }
         return list;
     }
 

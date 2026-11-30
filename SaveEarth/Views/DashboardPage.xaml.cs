@@ -41,7 +41,7 @@ public partial class DashboardPage : Page
         var today = AppState.Current.GetOrCreateTodayTracking();
         TodayActivityText.Text = string.IsNullOrWhiteSpace(today.ActivityType)
             ? "Belum ada aktivitas hari ini"
-            : ActivityText.Describe(today.ActivityType, today.ActivityValue);
+            : EmissionActivityFactory.Create(today.ActivityType, today.ActivityValue).Describe();
 
         ShowRecommendations();
     }
@@ -90,11 +90,12 @@ public partial class DashboardPage : Page
 
         CityText.Text = city.Value.City;
         AqiText.Text = air.UsAqi.ToString();
-        AqiCategoryText.Text = AirQualityService.Categorize(air.UsAqi);
-        AqiBadge.Background = (Brush)FindResource(air.UsAqi switch
+        var category = AirQualityService.Categorize(air.UsAqi);
+        AqiCategoryText.Text = category;
+        AqiBadge.Background = (Brush)FindResource(category switch
         {
-            <= 50 => "GoodBrush",
-            <= 100 => "WarnBrush",
+            "Baik" => "GoodBrush",
+            "Sedang" => "WarnBrush",
             _ => "BadBrush"
         });
         Pm25Text.Text = $"PM2.5: {air.Pm25.ToString("0.#", Indonesian)} µg/m³";

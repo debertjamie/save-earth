@@ -33,7 +33,10 @@ public static class DemoData
             options[id] = choices;
         }
 
-        Add("car", "Berapa jauh kamu menyetir mobil pribadi setiap minggu?", "Transportasi", 0.411f,
+        // Activities the Daily Tracker also records reuse the factor from their model class
+        static float FactorOf(string activityType) => EmissionActivityFactory.Create(activityType, 1).CalculateEmission();
+
+        Add("car", "Berapa jauh kamu menyetir mobil pribadi setiap minggu?", "Transportasi", FactorOf("driving"),
             new("Tidak pernah", "", 0),
             new("Kurang dari 50 km", "", 150),
             new("50–150 km", "", 400),
@@ -45,13 +48,13 @@ public static class DemoData
             new("30–100 km", "", 280),
             new("Lebih dari 100 km", "", 600));
 
-        Add("flight", "Berapa kali kamu naik pesawat dalam setahun?", "Transportasi", 0.254f,
+        Add("flight", "Berapa kali kamu naik pesawat dalam setahun?", "Transportasi", FactorOf("flying"),
             new("Tidak pernah", "", 0),
             new("1–2 kali", "", 170),
             new("3–5 kali", "", 330),
             new("Lebih dari 5 kali", "", 600));
 
-        Add("electricity", "Berapa tagihan listrik rumahmu per bulan?", "Energi Rumah", 0.87f,
+        Add("electricity", "Berapa tagihan listrik rumahmu per bulan?", "Energi Rumah", FactorOf("electricity"),
             new("Di bawah Rp100 ribu", "", 60),
             new("Rp100–300 ribu", "", 150),
             new("Rp300–500 ribu", "", 280),

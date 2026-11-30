@@ -5,6 +5,8 @@ public class ElectricityActivity : EmissionActivity
     // public: override property ActivityType dari base class
     public override string ActivityType => "electricity";
 
+    public override string Unit => "kWh";
+
     // protected: override property EmissionFactor dari base class
     protected override float EmissionFactor => 0.5f;
 
@@ -14,5 +16,5 @@ public class ElectricityActivity : EmissionActivity
     }
 
     // public: override method Describe dari base class
-    public override string Describe() => $"Used {Value:0.##} kWh of electricity";
+    public override string Describe() => $"Listrik {Value:0.##} {Unit}";
 }
