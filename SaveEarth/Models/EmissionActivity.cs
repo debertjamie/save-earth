@@ -8,6 +8,9 @@ public abstract class EmissionActivity
     // public: dapat diakses dari mana saja
     public abstract string ActivityType { get; }
 
+    // public: satuan nilai aktivitas, misalnya km atau kWh
+    public abstract string Unit { get; }
+
     // protected: hanya dapat diakses di dalam class ini dan class turunannya
     protected abstract float EmissionFactor { get; }
 

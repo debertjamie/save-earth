@@ -170,7 +170,8 @@ public static class Database
         cmd.ExecuteNonQuery();
     }
 
-    // Challenges, the survey and its questions go to the server in one round trip
+    // Challenges, the survey and its questions go to the server in one round trip.
+    // Built-in rows are refreshed so text and factor changes in the code reach existing databases.
     private static void SeedCatalog(NpgsqlConnection conn)
     {
         const string challengeSql = """
@@ -186,7 +187,11 @@ public static class Database
         const string questionSql = """
             INSERT INTO questions (question_id, survey_id, question_text, question_type, emission_factor, position)
             VALUES (@qid, @sid, @text, @type, @factor, @position)
-            ON CONFLICT (question_id) DO UPDATE SET position = EXCLUDED.position;
+            ON CONFLICT (question_id) DO UPDATE
+                SET question_text   = EXCLUDED.question_text,
+                    question_type   = EXCLUDED.question_type,
+                    emission_factor = EXCLUDED.emission_factor,
+                    position        = EXCLUDED.position;
             """;
 
         using var batch = new NpgsqlBatch(conn);

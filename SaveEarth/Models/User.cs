@@ -136,12 +136,20 @@ public class User
         TotalPoints = points;
     }
 
+    // public: aturan format email yang sama dipakai halaman Login dan validasi model
+    public static bool IsValidEmail(string email)
+    {
+        if (string.IsNullOrWhiteSpace(email)) return false;
+
+        var at = email.IndexOf('@');
+        return at > 0 && email.IndexOf('.', at) > at + 1 && !email.EndsWith('.');
+    }
+
     private static void ValidateEmail(string email)
     {
-        ArgumentException.ThrowIfNullOrWhiteSpace(email);
-        if (!email.Contains('@', StringComparison.Ordinal) || email.StartsWith('@') || email.EndsWith('@'))
+        if (!IsValidEmail(email))
         {
-            throw new ArgumentException("A valid email address is required.", nameof(email));
+            throw new ArgumentException("Format email belum valid.", nameof(email));
         }
     }
 }

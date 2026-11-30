@@ -5,6 +5,8 @@ public class FlyingActivity : EmissionActivity
     // public: override property ActivityType dari base class
     public override string ActivityType => "flying";
 
+    public override string Unit => "km";
+
     // protected: override property EmissionFactor dari base class
     protected override float EmissionFactor => 0.254f;
 
@@ -14,5 +16,5 @@ public class FlyingActivity : EmissionActivity
     }
 
     // public: override method Describe dari base class
-    public override string Describe() => $"Flew {Value:0.##} km";
+    public override string Describe() => $"Penerbangan {Value:0.##} {Unit}";
 }
