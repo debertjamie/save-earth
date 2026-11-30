@@ -152,7 +152,7 @@ public partial class SurveyPage : Page
 
         var total = response.CalculateTotalEmissions(_questions);
         ShowTotal(total);
-        ShowBreakdown();
+        ShowBreakdown(response);
 
         QuestionView.Visibility = Visibility.Collapsed;
         ResultView.Visibility = Visibility.Visible;
@@ -181,10 +181,12 @@ public partial class SurveyPage : Page
             : $"Sekitar {difference:0}% di atas rata-rata. Coba langkah yang disarankan untuk menurunkannya.";
     }
 
-    private void ShowBreakdown()
+    private void ShowBreakdown(SurveyResponse response)
     {
         var perCategory = _categories
-            .Select(category => (Name: category, Kg: EmissionFor(category)))
+            .Select(category => (
+                Name: category,
+                Kg: response.CalculateTotalEmissions(_questions.Where(q => q.QuestionType == category).ToList())))
             .ToList();
         var largest = Math.Max(perCategory.Max(c => c.Kg), 1f);
 
@@ -201,23 +203,9 @@ public partial class SurveyPage : Page
             .Take(3)
             .Select((c, i) => new Tip(
                 (i + 1).ToString("00"),
-                DemoData.TipFor(c.Name),
+                AppState.Current.GetCategoryTip(c.Name),
                 $"Bisa hemat ±{(c.Kg * 0.2f).ToString("N0", Indonesian)} kg CO₂ per bulan"))
             .ToList();
-    }
-
-    private float EmissionFor(string category)
-    {
-        float kg = 0;
-        for (var i = 0; i < _questions.Count; i++)
-        {
-            var question = _questions[i];
-            if (question.QuestionType != category) continue;
-
-            var amount = DemoData.Options[question.QuestionId][_answers[i]!.Value].MonthlyAmount;
-            kg += amount * question.EmissionFactor;
-        }
-        return kg;
     }
 
     private static void SetBar(ColumnDefinition fill, ColumnDefinition rest, float fraction)
