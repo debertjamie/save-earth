@@ -46,7 +46,7 @@ public partial class DailyTrackerPage : Page
         };
     }
 
-    private void Submit_Click(object sender, RoutedEventArgs e)
+    private async void Submit_Click(object sender, RoutedEventArgs e)
     {
         ErrorText.Visibility = Visibility.Collapsed;
 
@@ -58,12 +58,15 @@ public partial class DailyTrackerPage : Page
             return;
         }
 
+        var button = (Button)sender;
+        button.IsEnabled = false;
+
         try
         {
             var tracking = AppState.Current.GetOrCreateTodayTracking();
             tracking.EditLog(SelectedActivity, value, NotesBox.Text.Trim());
             new EmissionCalculator().CalculateDailyEmission(tracking);
-            AppState.Current.SaveDailyTracking(tracking);
+            await Task.Run(() => AppState.Current.SaveDailyTracking(tracking));
 
             ShowToday(tracking);
             ValueBox.Clear();
@@ -73,6 +76,10 @@ public partial class DailyTrackerPage : Page
         {
             ErrorText.Text = "Aktivitas belum bisa dicatat. Periksa kembali isian kamu.";
             ErrorText.Visibility = Visibility.Visible;
+        }
+        finally
+        {
+            button.IsEnabled = true;
         }
     }
 

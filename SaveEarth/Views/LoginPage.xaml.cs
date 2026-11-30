@@ -68,7 +68,7 @@ public partial class LoginPage : Page
         ShowPasswordButton.ToolTip = showing ? "Tampilkan password" : "Sembunyikan password";
     }
 
-    private void PrimaryButton_Click(object sender, RoutedEventArgs e)
+    private async void PrimaryButton_Click(object sender, RoutedEventArgs e)
     {
         ShowError(null);
 
@@ -80,25 +80,37 @@ public partial class LoginPage : Page
             return;
         }
 
-        if (RegisterMode)
+        PrimaryButton.IsEnabled = false;
+        PrimaryButton.Content = "Memproses...";
+
+        try
         {
-            Register(email);
+            if (RegisterMode)
+            {
+                await Register(email);
+            }
+            else
+            {
+                await Login(email);
+            }
         }
-        else
+        finally
         {
-            Login(email);
+            PrimaryButton.IsEnabled = true;
+            PrimaryButton.Content = RegisterMode ? "Daftar" : "Masuk";
         }
     }
 
-    private void Login(string email)
+    private async Task Login(string email)
     {
-        if (string.IsNullOrWhiteSpace(Password))
+        var password = Password;
+        if (string.IsNullOrWhiteSpace(password))
         {
             ShowError("Masukkan password kamu.");
             return;
         }
 
-        if (AppState.Current.Login(email, Password) is null)
+        if (await Task.Run(() => AppState.Current.Login(email, password)) is null)
         {
             ShowError("Email atau password salah.");
             return;
@@ -107,23 +119,24 @@ public partial class LoginPage : Page
         NavService.Go(new DashboardPage());
     }
 
-    private void Register(string email)
+    private async Task Register(string email)
     {
         var name = NameBox.Text.Trim();
+        var password = Password;
 
-        if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(Password))
+        if (string.IsNullOrWhiteSpace(name) || string.IsNullOrWhiteSpace(password))
         {
             ShowError("Lengkapi nama dan password terlebih dahulu.");
             return;
         }
 
-        if (!AppState.Current.RegisterUser(name, email, Password))
+        if (!await Task.Run(() => AppState.Current.RegisterUser(name, email, password)))
         {
             ShowError(AppState.Current.LastRegisterError ?? "Pendaftaran gagal. Coba lagi.");
             return;
         }
 
-        if (AppState.Current.Login(email, Password) is null)
+        if (await Task.Run(() => AppState.Current.Login(email, password)) is null)
         {
             ShowError("Akun sudah dibuat, tapi gagal masuk. Silakan masuk lewat tab Masuk.");
             return;
