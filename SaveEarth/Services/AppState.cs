@@ -226,7 +226,10 @@ public class AppState
     {
         if (CurrentUser is null) return false;
 
-        var joined = CurrentUser.JoinChallenge(challengeId);
+        var challenge = _challenges.FirstOrDefault(c => c.ChallengeId == challengeId);
+        if (challenge is null) return false;
+
+        var joined = CurrentUser.JoinChallenge(challengeId, challenge.TargetDays);
         if (joined)
         {
             var uc = CurrentUser.Challenges.FirstOrDefault(c => c.ChallengeId == challengeId && !c.IsCompleted);
@@ -322,4 +325,6 @@ public class AppState
             ? _recommendationEngine.GetSuggestions(todayEmission, usAqi.Value)
             : _recommendationEngine.GetSuggestions(todayEmission);
     }
+
+    public string GetCategoryTip(string category) => _recommendationEngine.GetCategoryTip(category);
 }

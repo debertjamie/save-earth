@@ -92,16 +92,17 @@ public class User
         return true;
     }
 
-    public bool JoinChallenge(string challengeId)
+    public bool JoinChallenge(string challengeId, int durationDays = 30)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(challengeId);
+        ArgumentOutOfRangeException.ThrowIfNegativeOrZero(durationDays);
         if (Challenges.Any(challenge => challenge.ChallengeId == challengeId && !challenge.IsCompleted))
         {
             return false;
         }
 
         var startDate = DateTime.UtcNow;
-        var userChallenge = new UserChallenge(UserId, challengeId, startDate, startDate.AddDays(30));
+        var userChallenge = new UserChallenge(UserId, challengeId, startDate, startDate.AddDays(durationDays));
         userChallenge.StartChallenge();
         Challenges.Add(userChallenge);
         return true;

@@ -91,12 +91,4 @@ public static class DemoData
         Survey = survey;
         Options = options;
     }
-
-    public static string TipFor(string category) => category switch
-    {
-        "Transportasi" => "Ganti satu atau dua perjalanan mobil per minggu dengan transportasi umum atau berbagi kendaraan.",
-        "Energi Rumah" => "Atur AC di 25–26 °C dan cabut peralatan yang tidak dipakai agar tagihan listrik turun.",
-        "Makanan" => "Coba satu hari tanpa daging merah setiap minggu, ganti dengan tempe, tahu, atau ayam.",
-        _ => "Bawa tas belanja sendiri dan pilih pakaian yang tahan lama daripada sering membeli baru."
-    };
 }
