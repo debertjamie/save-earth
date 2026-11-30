@@ -31,8 +31,7 @@ public static class Database
 
             using var conn = _source.OpenConnection();
             ApplySchema(conn);
-            SeedChallenges(conn);
-            SeedSurveys(conn);
+            SeedCatalog(conn);
             SeedAdmin(conn);
 
             IsAvailable = true;
@@ -171,42 +170,68 @@ public static class Database
         cmd.ExecuteNonQuery();
     }
 
-    private static void SeedSurveys(NpgsqlConnection conn)
+    // Challenges, the survey and its questions go to the server in one round trip
+    private static void SeedCatalog(NpgsqlConnection conn)
     {
-        var survey = DemoData.Survey;
+        const string challengeSql = """
+            INSERT INTO challenges (challenge_id, title, description, reward_points, target_days, emission_reduction_target)
+            VALUES (@id, @title, @desc, @points, @days, @target)
+            ON CONFLICT DO NOTHING;
+            """;
         const string surveySql = """
             INSERT INTO surveys (survey_id, title, description, status)
             VALUES (@id, @title, @desc, @status)
             ON CONFLICT DO NOTHING;
             """;
-
-        using (var cmd = new NpgsqlCommand(surveySql, conn))
-        {
-            cmd.Parameters.AddWithValue("id", survey.SurveyId);
-            cmd.Parameters.AddWithValue("title", survey.Title);
-            cmd.Parameters.AddWithValue("desc", survey.Description);
-            cmd.Parameters.AddWithValue("status", survey.Status.ToString());
-            cmd.ExecuteNonQuery();
-        }
-
-        const string qSql = """
+        const string questionSql = """
             INSERT INTO questions (question_id, survey_id, question_text, question_type, emission_factor, position)
             VALUES (@qid, @sid, @text, @type, @factor, @position)
             ON CONFLICT (question_id) DO UPDATE SET position = EXCLUDED.position;
             """;
 
+        using var batch = new NpgsqlBatch(conn);
+
+        foreach (var challenge in ChallengeCatalog.BuiltIn)
+        {
+            batch.BatchCommands.Add(Command(challengeSql,
+                ("id", challenge.ChallengeId),
+                ("title", challenge.Title),
+                ("desc", challenge.Description),
+                ("points", challenge.RewardPoints),
+                ("days", challenge.TargetDays),
+                ("target", challenge.EmissionReductionTarget)));
+        }
+
+        var survey = DemoData.Survey;
+        batch.BatchCommands.Add(Command(surveySql,
+            ("id", survey.SurveyId),
+            ("title", survey.Title),
+            ("desc", survey.Description),
+            ("status", survey.Status.ToString())));
+
         for (var position = 0; position < survey.Questions.Count; position++)
         {
             var q = survey.Questions[position];
-            using var cmd = new NpgsqlCommand(qSql, conn);
-            cmd.Parameters.AddWithValue("position", position);
-            cmd.Parameters.AddWithValue("qid", q.QuestionId);
-            cmd.Parameters.AddWithValue("sid", survey.SurveyId);
-            cmd.Parameters.AddWithValue("text", q.QuestionText);
-            cmd.Parameters.AddWithValue("type", q.QuestionType);
-            cmd.Parameters.AddWithValue("factor", q.EmissionFactor);
-            cmd.ExecuteNonQuery();
+            batch.BatchCommands.Add(Command(questionSql,
+                ("qid", q.QuestionId),
+                ("sid", survey.SurveyId),
+                ("text", q.QuestionText),
+                ("type", q.QuestionType),
+                ("factor", q.EmissionFactor),
+                ("position", position)));
         }
+
+        batch.ExecuteNonQuery();
+    }
+
+    private static NpgsqlBatchCommand Command(string sql, params (string Name, object Value)[] parameters)
+    {
+        var command = new NpgsqlBatchCommand(sql);
+        foreach (var (name, value) in parameters)
+        {
+            command.Parameters.AddWithValue(name, value);
+        }
+        return command;
     }
 
     private static void SeedAdmin(NpgsqlConnection conn)
@@ -258,27 +283,6 @@ public static class Database
         {
             cmd.Parameters.AddWithValue("aid", adminId);
             cmd.Parameters.AddWithValue("email", email);
-            cmd.ExecuteNonQuery();
-        }
-    }
-
-    private static void SeedChallenges(NpgsqlConnection conn)
-    {
-        const string sql = """
-            INSERT INTO challenges (challenge_id, title, description, reward_points, target_days, emission_reduction_target)
-            VALUES (@id, @title, @desc, @points, @days, @target)
-            ON CONFLICT DO NOTHING;
-            """;
-
-        foreach (var challenge in ChallengeCatalog.BuiltIn)
-        {
-            using var cmd = new NpgsqlCommand(sql, conn);
-            cmd.Parameters.AddWithValue("id",     challenge.ChallengeId);
-            cmd.Parameters.AddWithValue("title",  challenge.Title);
-            cmd.Parameters.AddWithValue("desc",   challenge.Description);
-            cmd.Parameters.AddWithValue("points", challenge.RewardPoints);
-            cmd.Parameters.AddWithValue("days",   challenge.TargetDays);
-            cmd.Parameters.AddWithValue("target", challenge.EmissionReductionTarget);
             cmd.ExecuteNonQuery();
         }
     }

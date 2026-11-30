@@ -206,7 +206,8 @@ public class SaveEarthRepository
             using var conn = Database.Open();
             const string sql = """
                 SELECT challenge_id, title, description, reward_points, target_days, emission_reduction_target
-                FROM challenges;
+                FROM challenges
+                ORDER BY title;
                 """;
             using var cmd = new NpgsqlCommand(sql, conn);
             using var reader = cmd.ExecuteReader();
