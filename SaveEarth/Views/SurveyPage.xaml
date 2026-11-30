@@ -182,7 +182,8 @@
                                 Click="Retake_Click"/>
                         <Button Content="Kembali ke Dashboard" Style="{StaticResource PrimaryButton}"
                                 Click="Dashboard_Click"/>
-                        <TextBlock Text="Hasil survei belum tersimpan ke database dan akan hilang saat aplikasi ditutup."
+                        <TextBlock x:Name="SurveySaveNoteText"
+                                   Text="Hasil survei belum tersimpan ke database dan akan hilang saat aplikasi ditutup."
                                    Style="{StaticResource Muted}" FontSize="12" Margin="0,12,0,0"/>
                     </StackPanel>
                 </Border>

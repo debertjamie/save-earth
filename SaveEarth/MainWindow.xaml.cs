@@ -35,6 +35,10 @@ public partial class MainWindow : Window
         var isAuthPage = page is WelcomePage or LoginPage;
         Sidebar.Visibility = loggedIn && !isAuthPage ? Visibility.Visible : Visibility.Collapsed;
 
+        var showAdmin = AppState.Current.IsCurrentUserAdmin;
+        AdminSeparator.Visibility = showAdmin ? Visibility.Visible : Visibility.Collapsed;
+        AdminItem.Visibility = showAdmin ? Visibility.Visible : Visibility.Collapsed;
+
         DashboardItem.IsChecked = page is DashboardPage;
         TrackerItem.IsChecked = page is DailyTrackerPage;
         ChallengesItem.IsChecked = page is ChallengesPage;

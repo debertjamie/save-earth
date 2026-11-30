@@ -25,7 +25,6 @@ public partial class AdminPage : Page
     }
 
     private static readonly CultureInfo Indonesian = new("id-ID");
-    private static readonly Admin Admin = new("demo-admin");
 
     public AdminPage()
     {
@@ -37,25 +36,37 @@ public partial class AdminPage : Page
             return;
         }
 
-        ShowSummary();
-        ShowChart();
-        ShowSurvey();
+        if (!AppState.Current.IsCurrentUserAdmin)
+        {
+            NavService.Go(new DashboardPage());
+            return;
+        }
+
+        var summary = AppState.Current.GetAdminStats();
+        DemoDataBadge.Visibility = summary.IsSample ? Visibility.Visible : Visibility.Collapsed;
+        ChallengeNoteText.Text = Database.IsAvailable
+            ? "Challenge bawaan tidak bisa dihapus. Challenge baru tersimpan di database."
+            : "Challenge bawaan tidak bisa dihapus. Challenge baru hanya tersimpan selama aplikasi terbuka.";
+        ShowSummary(summary);
+        ShowChart(summary);
+        ShowSurvey(summary);
         ShowChallenges();
     }
 
-    private void ShowSummary()
+    private void ShowSummary(AdminStats summary)
     {
-        var thisMonth = DemoData.EmissionPerMonth[^1].Kg;
-
-        UserCountText.Text = DemoData.UserCount.ToString("N0", Indonesian);
-        TotalEmissionText.Text = thisMonth.ToString("N0", Indonesian);
-        AverageText.Text = (thisMonth / DemoData.UserCount).ToString("0.#", Indonesian);
+        UserCountText.Text = summary.UserCount.ToString("N0", Indonesian);
+        TotalEmissionText.Text = summary.EmissionThisMonth.ToString("N0", Indonesian);
+        var avg = summary.UserCount > 0 ? summary.EmissionThisMonth / summary.UserCount : 0f;
+        AverageText.Text = avg.ToString("0.#", Indonesian);
     }
 
-    private void ShowChart()
+    private void ShowChart(AdminStats summary)
     {
-        var months = DemoData.EmissionPerMonth;
-        var highest = months.Max(m => m.Kg);
+        IReadOnlyList<MonthlyEmission> months = summary.MonthlyEmissions.Count > 0
+            ? summary.MonthlyEmissions
+            : [new MonthlyEmission(DateTime.Today.ToString("MMM", Indonesian), 0f)];
+        var highest = Math.Max(months.Max(m => m.Kg), 1f);
         var leaf = (Brush)FindResource("LeafBrush");
         var mint = new SolidColorBrush(Color.FromRgb(0xB9, 0xDE, 0xC6));
 
@@ -68,27 +79,33 @@ public partial class AdminPage : Page
             .ToList();
     }
 
-    private void ShowSurvey()
+    private void ShowSurvey(AdminStats summary)
     {
-        var survey = DemoData.Survey;
+        var survey = AppState.Current.GetActiveSurvey();
 
         SurveyTitleText.Text = survey.Title;
         SurveyStatusText.Text = survey.Status == SurveyStatus.Published ? "Aktif" : survey.Status.ToString();
         SurveyInfoText.Text = $"{survey.Questions.Count} pertanyaan · {survey.Description}";
-        CategoryList.ItemsSource = DemoData.Categories;
+        SurveyResponseText.Text = $"{summary.SurveyResponseCount.ToString("N0", Indonesian)} pengguna sudah mengisi";
+        CategoryList.ItemsSource = survey.GetCategories();
     }
 
     private void ShowChallenges()
     {
-        var builtIn = AppState.Current.GetChallenges()
-            .Select(c => new ChallengeRow(c.ChallengeId, c.Title, $"{c.RewardPoints} poin", $"{c.TargetDays} hari",
-                "Bawaan", Visibility.Hidden));
+        var rows = AppState.Current.GetChallenges()
+            .Select(c =>
+            {
+                var builtIn = ChallengeCatalog.IsBuiltIn(c.ChallengeId);
+                return new ChallengeRow(
+                    c.ChallengeId,
+                    c.Title,
+                    $"{c.RewardPoints} poin",
+                    $"{c.TargetDays} hari",
+                    builtIn ? "Bawaan" : "Baru",
+                    builtIn ? Visibility.Hidden : Visibility.Visible);
+            })
+            .ToList();
 
-        var added = Admin.Challenges
-            .Select(c => new ChallengeRow(c.ChallengeId, c.Title, $"{c.RewardPoints} poin", $"{c.TargetDays} hari",
-                "Baru", Visibility.Visible));
-
-        var rows = builtIn.Concat(added).ToList();
         ChallengeTable.ItemsSource = rows;
         ChallengeCountText.Text = rows.Count.ToString();
     }
@@ -124,8 +141,11 @@ public partial class AdminPage : Page
             return;
         }
 
-        var challenge = Admin.CreateChallenge(title, description, DateTime.Today, DateTime.Today.AddDays(days));
-        challenge.UpdateRewardPoints(points);
+        if (AppState.Current.AddChallenge(title, description, points, days) is null)
+        {
+            ShowFormError("Challenge gagal disimpan ke database. Periksa koneksi lalu coba lagi.");
+            return;
+        }
 
         CloseForm();
         ShowChallenges();
@@ -135,7 +155,12 @@ public partial class AdminPage : Page
     {
         if (sender is Button { Tag: string challengeId })
         {
-            Admin.Challenges.RemoveAll(c => c.ChallengeId == challengeId);
+            if (!AppState.Current.DeleteChallenge(challengeId))
+            {
+                ChallengeNoteText.Text = "Challenge gagal dihapus dari database. Periksa koneksi lalu coba lagi.";
+                return;
+            }
+
             ShowChallenges();
         }
     }

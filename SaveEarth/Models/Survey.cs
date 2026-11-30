@@ -62,8 +62,30 @@ public class Survey
 
         Status = SurveyStatus.Closed;
     }
+
     public string GetSummaryReport()
     {
         return JsonSerializer.Serialize(this);
+    }
+
+    public string[] GetCategories()
+    {
+        return Questions.Select(q => q.QuestionType).Distinct().ToArray();
+    }
+
+    internal static Survey FromStorage(
+        string surveyId,
+        string title,
+        string description,
+        SurveyStatus status,
+        IEnumerable<Question> questions)
+    {
+        var survey = new Survey(surveyId, title, description);
+        foreach (var q in questions)
+        {
+            survey.Questions.Add(q);
+        }
+        survey.Status = status;
+        return survey;
     }
 }

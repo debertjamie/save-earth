@@ -17,34 +17,16 @@ public class AppState
     private readonly SaveEarthRepository _repository = new();
     private readonly RecommendationEngine _recommendationEngine = new();
 
+    private Survey? _activeSurvey;
+    private Admin? _admin;
+
     public User? CurrentUser { get; private set; }
+    public bool IsCurrentUserAdmin => CurrentUser?.IsAdmin == true;
     public string? LastRegisterError { get; private set; }
 
     private AppState()
     {
-        _challenges = new List<Challenge>
-        {
-            new Challenge(
-                "public-transport",
-                "Use Public Transport",
-                "Swap private driving for the bus or train for a day.",
-                50, 7, 2.4f),
-            new Challenge(
-                "meatless-lunch",
-                "Meatless Lunch",
-                "Choose a plant-based lunch instead of meat.",
-                30, 5, 1.5f),
-            new Challenge(
-                "lights-off",
-                "Lights Off",
-                "Turn off lights and appliances you are not using.",
-                20, 10, 0.8f),
-            new Challenge(
-                "short-showers",
-                "Shorter Showers",
-                "Keep showers under five minutes to save energy.",
-                25, 14, 0.6f),
-        };
+        _challenges = new List<Challenge>(ChallengeCatalog.BuiltIn);
     }
 
     public bool RegisterUser(string name, string email, string password)
@@ -133,7 +115,23 @@ public class AppState
 
     private void LoadUserData(User user)
     {
+        _admin = user.IsAdmin ? new Admin(user.UserId) : null;
+
         if (!Database.IsAvailable) return;
+
+        // Load the challenge catalog and active survey once, so pages never query them
+        var catalog = _repository.GetAllChallenges();
+        if (catalog.Count > 0)
+        {
+            _challenges.Clear();
+            _challenges.AddRange(catalog);
+        }
+
+        var dbSurvey = _repository.GetActiveSurvey();
+        if (dbSurvey is not null && dbSurvey.Questions.Count > 0)
+        {
+            _activeSurvey = dbSurvey;
+        }
 
         // Load persisted challenges
         var dbChallenges = _repository.GetUserChallenges(user.UserId);
@@ -149,16 +147,79 @@ public class AppState
         {
             _todayTracking[user.UserId] = dt;
         }
+
+        // Load saved survey response if available
+        var activeSurvey = GetActiveSurvey();
+        var resp = _repository.GetSurveyResponse(activeSurvey.SurveyId, user.UserId);
+        if (resp != null)
+        {
+            user.SurveyResponses.RemoveAll(r => r.SurveyId == resp.SurveyId);
+            user.SurveyResponses.Add(resp);
+        }
     }
 
     public void Logout()
     {
         CurrentUser = null;
+        _admin = null;
     }
 
     public IReadOnlyList<Challenge> GetChallenges()
     {
         return _challenges;
+    }
+
+    public Challenge? AddChallenge(string title, string description, int rewardPoints, int targetDays)
+    {
+        if (_admin is null) return null;
+
+        var challenge = _admin.CreateChallenge(title, description, DateTime.Today, DateTime.Today.AddDays(targetDays));
+        challenge.UpdateRewardPoints(rewardPoints);
+
+        if (Database.IsAvailable && !_repository.UpsertChallenge(challenge))
+        {
+            _admin.Challenges.Remove(challenge);
+            return null;
+        }
+
+        _challenges.Add(challenge);
+        return challenge;
+    }
+
+    public bool DeleteChallenge(string challengeId)
+    {
+        if (Database.IsAvailable && !_repository.DeleteChallenge(challengeId))
+        {
+            return false;
+        }
+
+        _challenges.RemoveAll(c => c.ChallengeId == challengeId);
+        return true;
+    }
+
+    public Survey GetActiveSurvey()
+    {
+        return _activeSurvey ?? DemoData.Survey;
+    }
+
+    /// <summary>Returns true only when the response was written to the database.</summary>
+    public bool SaveSurveyResponse(SurveyResponse response)
+    {
+        if (CurrentUser is null) return false;
+        CurrentUser.FillSurvey(response);
+        return Database.IsAvailable && _repository.UpsertSurveyResponse(response);
+    }
+
+    public AdminStats GetAdminStats()
+    {
+        if (Database.IsAvailable)
+        {
+            var stats = _repository.GetAdminStats();
+            if (stats is not null)
+                return stats;
+        }
+        var thisMonth = DemoData.EmissionPerMonth[^1].Kg;
+        return new AdminStats(DemoData.UserCount, thisMonth, 0, DemoData.EmissionPerMonth.ToList(), IsSample: true);
     }
 
     public bool JoinChallenge(string challengeId)

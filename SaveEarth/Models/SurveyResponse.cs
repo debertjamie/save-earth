@@ -15,6 +15,7 @@ public class SurveyResponse
         SurveyId = surveyId;
         UserId = userId;
     }
+
     public void AddUserAnswer(UserAnswer userAnswer)
     {
         ArgumentNullException.ThrowIfNull(userAnswer);
@@ -74,5 +75,20 @@ public class SurveyResponse
         }
 
         return totalEmissions;
+    }
+
+    internal static SurveyResponse FromStorage(
+        string surveyId,
+        string userId,
+        SurveyResponseStatus status,
+        IEnumerable<UserAnswer> answers)
+    {
+        var response = new SurveyResponse(surveyId, userId);
+        foreach (var answer in answers)
+        {
+            response.UserAnswers.Add(answer);
+        }
+        response.Status = status;
+        return response;
     }
 }

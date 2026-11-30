@@ -14,6 +14,8 @@ public class User
     public List<UserChallenge> Challenges { get; } = new();
     public List<SurveyResponse> SurveyResponses { get; } = new();
     public List<string> DailyActivities { get; } = new();
+    public string Role { get; private set; } = "User";
+    public bool IsAdmin => string.Equals(Role, "Admin", StringComparison.OrdinalIgnoreCase);
     public int TotalPoints { get; private set; }
 
     private User()
@@ -115,7 +117,7 @@ public class User
     /// Rekonstruksi User dari database tanpa meng-hash ulang password.
     /// Hanya boleh dipanggil oleh SaveEarthRepository.
     /// </summary>
-    internal static User FromStorage(string userId, string name, string email, string passwordHash, int totalPoints)
+    internal static User FromStorage(string userId, string name, string email, string passwordHash, int totalPoints, string role = "User")
     {
         var user = new User
         {
@@ -124,6 +126,7 @@ public class User
             Email = email,
             PasswordHash = passwordHash,
             TotalPoints = totalPoints,
+            Role = string.IsNullOrWhiteSpace(role) ? "User" : role,
         };
         return user;
     }

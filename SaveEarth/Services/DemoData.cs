@@ -10,8 +10,6 @@ public static class DemoData
 {
     public const float IndonesiaMonthlyAverageKg = 215f;
 
-    public static readonly string[] Categories = ["Transportasi", "Energi Rumah", "Makanan", "Belanja"];
-
     public static Survey Survey { get; }
 
     public static IReadOnlyDictionary<string, SurveyOption[]> Options { get; }
