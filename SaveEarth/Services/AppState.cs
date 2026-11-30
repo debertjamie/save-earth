@@ -18,6 +18,8 @@ public class AppState
     private readonly RecommendationEngine _recommendationEngine = new();
 
     public User? CurrentUser { get; private set; }
+    public bool IsCurrentUserAdmin =>
+        CurrentUser is not null && (CurrentUser.IsAdmin || _repository.IsAdmin(CurrentUser.UserId));
     public string? LastRegisterError { get; private set; }
 
     private AppState()
@@ -149,6 +151,15 @@ public class AppState
         {
             _todayTracking[user.UserId] = dt;
         }
+
+        // Load saved survey response if available
+        var activeSurvey = GetActiveSurvey();
+        var resp = _repository.GetSurveyResponse(activeSurvey.SurveyId, user.UserId);
+        if (resp != null)
+        {
+            user.SurveyResponses.RemoveAll(r => r.SurveyId == resp.SurveyId);
+            user.SurveyResponses.Add(resp);
+        }
     }
 
     public void Logout()
@@ -158,7 +169,66 @@ public class AppState
 
     public IReadOnlyList<Challenge> GetChallenges()
     {
+        if (Database.IsAvailable)
+        {
+            var dbChallenges = _repository.GetAllChallenges();
+            if (dbChallenges.Count > 0)
+            {
+                _challenges.Clear();
+                _challenges.AddRange(dbChallenges);
+            }
+        }
         return _challenges;
+    }
+
+    public Challenge AddChallenge(string title, string description, int rewardPoints, int targetDays)
+    {
+        var challenge = new Challenge(
+            Guid.NewGuid().ToString("N")[..12],
+            title,
+            description,
+            rewardPoints,
+            targetDays,
+            0f);
+        _challenges.Add(challenge);
+        _repository.UpsertChallenge(challenge);
+        return challenge;
+    }
+
+    public bool DeleteChallenge(string challengeId)
+    {
+        _challenges.RemoveAll(c => c.ChallengeId == challengeId);
+        return !Database.IsAvailable || _repository.DeleteChallenge(challengeId);
+    }
+
+    public Survey GetActiveSurvey()
+    {
+        if (Database.IsAvailable)
+        {
+            var dbSurvey = _repository.GetActiveSurvey();
+            if (dbSurvey is not null && dbSurvey.Questions.Count > 0)
+                return dbSurvey;
+        }
+        return DemoData.Survey;
+    }
+
+    public void SaveSurveyResponse(SurveyResponse response)
+    {
+        if (CurrentUser is null) return;
+        CurrentUser.FillSurvey(response);
+        _repository.UpsertSurveyResponse(response);
+    }
+
+    public AdminStats GetAdminStats()
+    {
+        if (Database.IsAvailable)
+        {
+            var stats = _repository.GetAdminStats();
+            if (stats is not null)
+                return stats;
+        }
+        var thisMonth = DemoData.EmissionPerMonth[^1].Kg;
+        return new AdminStats(DemoData.UserCount, thisMonth, 0, DemoData.EmissionPerMonth.ToList());
     }
 
     public bool JoinChallenge(string challengeId)

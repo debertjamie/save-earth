@@ -41,6 +41,8 @@ public static class Database
             using var conn = _source.OpenConnection();
             ApplySchema(conn);
             SeedChallenges(conn);
+            SeedSurveys(conn);
+            SeedAdmin(conn);
 
             IsAvailable = true;
         }
@@ -131,10 +133,115 @@ public static class Database
                 notes          text,
                 PRIMARY KEY (user_id, date)
             );
+
+            CREATE TABLE IF NOT EXISTS admins (
+                admin_id text PRIMARY KEY,
+                user_id  text REFERENCES users(user_id) ON DELETE CASCADE,
+                role     text NOT NULL DEFAULT 'Admin'
+            );
+
+            CREATE TABLE IF NOT EXISTS surveys (
+                survey_id   text PRIMARY KEY,
+                title       text NOT NULL,
+                description text NOT NULL,
+                status      text NOT NULL DEFAULT 'Published'
+            );
+
+            CREATE TABLE IF NOT EXISTS questions (
+                question_id     text PRIMARY KEY,
+                survey_id       text NOT NULL REFERENCES surveys(survey_id) ON DELETE CASCADE,
+                question_text   text NOT NULL,
+                question_type   text NOT NULL,
+                emission_factor real NOT NULL DEFAULT 0
+            );
+
+            CREATE TABLE IF NOT EXISTS survey_responses (
+                survey_id text NOT NULL REFERENCES surveys(survey_id) ON DELETE CASCADE,
+                user_id   text NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
+                status    text NOT NULL DEFAULT 'Draft',
+                PRIMARY KEY (survey_id, user_id)
+            );
+
+            CREATE TABLE IF NOT EXISTS user_answers (
+                answer_id   text PRIMARY KEY,
+                survey_id   text NOT NULL,
+                user_id     text NOT NULL,
+                question_id text NOT NULL REFERENCES questions(question_id) ON DELETE CASCADE,
+                answer_text text NOT NULL,
+                FOREIGN KEY (survey_id, user_id) REFERENCES survey_responses(survey_id, user_id) ON DELETE CASCADE
+            );
             """;
 
         using var cmd = new NpgsqlCommand(sql, conn);
         cmd.ExecuteNonQuery();
+    }
+
+    private static void SeedSurveys(NpgsqlConnection conn)
+    {
+        var survey = DemoData.Survey;
+        const string surveySql = """
+            INSERT INTO surveys (survey_id, title, description, status)
+            VALUES (@id, @title, @desc, @status)
+            ON CONFLICT DO NOTHING;
+            """;
+
+        using (var cmd = new NpgsqlCommand(surveySql, conn))
+        {
+            cmd.Parameters.AddWithValue("id", survey.SurveyId);
+            cmd.Parameters.AddWithValue("title", survey.Title);
+            cmd.Parameters.AddWithValue("desc", survey.Description);
+            cmd.Parameters.AddWithValue("status", survey.Status.ToString());
+            cmd.ExecuteNonQuery();
+        }
+
+        const string qSql = """
+            INSERT INTO questions (question_id, survey_id, question_text, question_type, emission_factor)
+            VALUES (@qid, @sid, @text, @type, @factor)
+            ON CONFLICT DO NOTHING;
+            """;
+
+        foreach (var q in survey.Questions)
+        {
+            using var cmd = new NpgsqlCommand(qSql, conn);
+            cmd.Parameters.AddWithValue("qid", q.QuestionId);
+            cmd.Parameters.AddWithValue("sid", survey.SurveyId);
+            cmd.Parameters.AddWithValue("text", q.QuestionText);
+            cmd.Parameters.AddWithValue("type", q.QuestionType);
+            cmd.Parameters.AddWithValue("factor", q.EmissionFactor);
+            cmd.ExecuteNonQuery();
+        }
+    }
+
+    private static void SeedAdmin(NpgsqlConnection conn)
+    {
+        const string adminId = "admin-1";
+        const string userSql = """
+            INSERT INTO users (user_id, name, email, password_hash, role, total_points)
+            VALUES (@uid, @name, @email, @hash, 'Admin', 0)
+            ON CONFLICT DO NOTHING;
+            """;
+
+        using (var cmd = new NpgsqlCommand(userSql, conn))
+        {
+            cmd.Parameters.AddWithValue("uid", adminId);
+            cmd.Parameters.AddWithValue("name", "Admin Save Earth");
+            cmd.Parameters.AddWithValue("email", "admin@saveearth.com");
+            cmd.Parameters.AddWithValue("hash", PasswordHasher.Hash("Admin12345"));
+            cmd.ExecuteNonQuery();
+        }
+
+        const string adminSql = """
+            INSERT INTO admins (admin_id, user_id, role)
+            VALUES (@aid, @uid, 'Admin')
+            ON CONFLICT DO NOTHING;
+            """;
+
+        using (var cmd = new NpgsqlCommand(adminSql, conn))
+        {
+            cmd.Parameters.AddWithValue("aid", adminId);
+            cmd.Parameters.AddWithValue("uid", adminId);
+            cmd.ExecuteNonQuery();
+        }
     }
 
     private static void SeedChallenges(NpgsqlConnection conn)

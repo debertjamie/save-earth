@@ -29,7 +29,8 @@ public partial class SurveyPage : Page
 
     private static readonly CultureInfo Indonesian = new("id-ID");
 
-    private readonly List<Question> _questions = DemoData.Survey.Questions;
+    private readonly Survey _survey;
+    private readonly List<Question> _questions;
     private readonly int?[] _answers;
     private int _index;
     private bool _compact;
@@ -37,6 +38,8 @@ public partial class SurveyPage : Page
     public SurveyPage()
     {
         InitializeComponent();
+        _survey = AppState.Current.GetActiveSurvey();
+        _questions = _survey.Questions;
         _answers = new int?[_questions.Count];
 
         if (AppState.Current.CurrentUser is null)
@@ -127,7 +130,7 @@ public partial class SurveyPage : Page
     private void ShowResult()
     {
         var user = AppState.Current.CurrentUser!;
-        var response = new SurveyResponse(DemoData.Survey.SurveyId, user.UserId);
+        var response = new SurveyResponse(_survey.SurveyId, user.UserId);
 
         for (var i = 0; i < _questions.Count; i++)
         {
@@ -138,7 +141,10 @@ public partial class SurveyPage : Page
         }
 
         response.Submit();
-        user.FillSurvey(response);
+        AppState.Current.SaveSurveyResponse(response);
+        SurveySaveNoteText.Text = Database.IsAvailable
+            ? "Hasil survei tersimpan di database."
+            : "Hasil survei belum tersimpan ke database dan akan hilang saat aplikasi ditutup.";
 
         var total = response.CalculateTotalEmissions(_questions);
         ShowTotal(total);

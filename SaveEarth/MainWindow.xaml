@@ -52,7 +52,7 @@
                     <RadioButton x:Name="SurveyItem" GroupName="Nav" Style="{StaticResource NavItem}"
                                  Tag="&#xE9D5;" Content="Survei" ToolTip="Survei" Click="Survey_Click"/>
 
-                    <Border Height="1" Background="#2A5E48" Margin="10,12"/>
+                    <Border x:Name="AdminSeparator" Height="1" Background="#2A5E48" Margin="10,12"/>
                     <RadioButton x:Name="AdminItem" GroupName="Nav" Style="{StaticResource NavItem}"
                                  Tag="&#xE7EF;" Content="Admin" ToolTip="Admin" Click="Admin_Click"/>
                 </StackPanel>
