@@ -31,6 +31,7 @@ public partial class SurveyPage : Page
 
     private readonly Survey _survey;
     private readonly List<Question> _questions;
+    private readonly string[] _categories;
     private readonly int?[] _answers;
     private int _index;
     private bool _compact;
@@ -45,6 +46,7 @@ public partial class SurveyPage : Page
             _survey = DemoData.Survey;
             _questions = _survey.Questions;
         }
+        _categories = _survey.GetCategories();
         _answers = new int?[_questions.Count];
 
         if (AppState.Current.CurrentUser is null)
@@ -82,13 +84,13 @@ public partial class SurveyPage : Page
 
     private void ShowSteps()
     {
-        var activeCategory = Array.IndexOf(DemoData.Categories, Current.QuestionType);
+        var activeCategory = Array.IndexOf(_categories, Current.QuestionType);
         var forest = (Brush)FindResource("ForestBrush");
         var leaf = (Brush)FindResource("LeafBrush");
         var mint = (Brush)FindResource("MintBrush");
         var muted = (Brush)FindResource("MutedBrush");
 
-        StepList.ItemsSource = DemoData.Categories
+        StepList.ItemsSource = _categories
             .Select((name, i) =>
             {
                 var active = i == activeCategory;
@@ -179,7 +181,7 @@ public partial class SurveyPage : Page
 
     private void ShowBreakdown()
     {
-        var perCategory = DemoData.Categories
+        var perCategory = _categories
             .Select(category => (Name: category, Kg: EmissionFor(category)))
             .ToList();
         var largest = Math.Max(perCategory.Max(c => c.Kg), 1f);

@@ -61,7 +61,7 @@ public partial class ChallengesPage : Page
 
                 return new ChallengeCard(
                     c.ChallengeId,
-                    IconFor(c.ChallengeId),
+                    ChallengeCatalog.IconFor(c.ChallengeId),
                     c.Title,
                     c.Description,
                     $"+{c.RewardPoints} poin",
@@ -82,14 +82,6 @@ public partial class ChallengesPage : Page
             ? "Belum ada challenge yang diikuti."
             : $"{running.Count} challenge sedang diikuti.";
     }
-
-    private static string IconFor(string challengeId) => challengeId switch
-    {
-        "public-transport" => "",
-        "lights-off" => "",
-        "short-showers" => "",
-        _ => ""
-    };
 
     private void Filter_Checked(object sender, RoutedEventArgs e) => Refresh();
 

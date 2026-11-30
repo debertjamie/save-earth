@@ -68,6 +68,11 @@ public class Survey
         return JsonSerializer.Serialize(this);
     }
 
+    public string[] GetCategories()
+    {
+        return Questions.Select(q => q.QuestionType).Distinct().ToArray();
+    }
+
     internal static Survey FromStorage(
         string surveyId,
         string title,

@@ -119,6 +119,8 @@
                                     </Border>
                                 </Grid>
                                 <TextBlock x:Name="SurveyInfoText" Style="{StaticResource Muted}" Margin="0,8,0,0"/>
+                                <TextBlock x:Name="SurveyResponseText" FontSize="13" FontWeight="SemiBold"
+                                           Foreground="{StaticResource LeafBrush}" Margin="0,10,0,0"/>
                             </StackPanel>
                         </Border>
                         <TextBlock Text="Kategori" FontSize="13" FontWeight="SemiBold" Margin="0,16,0,8"/>

@@ -49,7 +49,7 @@ public partial class AdminPage : Page
             : "Challenge bawaan tidak bisa dihapus. Challenge baru hanya tersimpan selama aplikasi terbuka.";
         ShowSummary(summary);
         ShowChart(summary);
-        ShowSurvey();
+        ShowSurvey(summary);
         ShowChallenges();
     }
 
@@ -79,14 +79,15 @@ public partial class AdminPage : Page
             .ToList();
     }
 
-    private void ShowSurvey()
+    private void ShowSurvey(AdminStats summary)
     {
         var survey = AppState.Current.GetActiveSurvey();
 
         SurveyTitleText.Text = survey.Title;
         SurveyStatusText.Text = survey.Status == SurveyStatus.Published ? "Aktif" : survey.Status.ToString();
         SurveyInfoText.Text = $"{survey.Questions.Count} pertanyaan · {survey.Description}";
-        CategoryList.ItemsSource = DemoData.Categories;
+        SurveyResponseText.Text = $"{summary.SurveyResponseCount.ToString("N0", Indonesian)} pengguna sudah mengisi";
+        CategoryList.ItemsSource = survey.GetCategories();
     }
 
     private void ShowChallenges()
