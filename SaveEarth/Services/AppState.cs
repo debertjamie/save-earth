@@ -35,7 +35,7 @@ public class AppState
 
         if (string.IsNullOrWhiteSpace(email))
         {
-            LastRegisterError = "Please enter a valid email.";
+            LastRegisterError = "Masukkan email yang valid.";
             return false;
         }
 

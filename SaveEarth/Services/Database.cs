@@ -177,7 +177,12 @@ public static class Database
         const string challengeSql = """
             INSERT INTO challenges (challenge_id, title, description, reward_points, target_days, emission_reduction_target)
             VALUES (@id, @title, @desc, @points, @days, @target)
-            ON CONFLICT DO NOTHING;
+            ON CONFLICT (challenge_id) DO UPDATE
+                SET title                     = EXCLUDED.title,
+                    description               = EXCLUDED.description,
+                    reward_points             = EXCLUDED.reward_points,
+                    target_days               = EXCLUDED.target_days,
+                    emission_reduction_target = EXCLUDED.emission_reduction_target;
             """;
         const string surveySql = """
             INSERT INTO surveys (survey_id, title, description, status)
