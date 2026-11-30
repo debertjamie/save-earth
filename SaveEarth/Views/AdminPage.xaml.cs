@@ -25,7 +25,6 @@ public partial class AdminPage : Page
     }
 
     private static readonly CultureInfo Indonesian = new("id-ID");
-    private static readonly HashSet<string> BuiltInIds = ["public-transport", "meatless-lunch", "lights-off", "short-showers"];
 
     public AdminPage()
     {
@@ -57,8 +56,8 @@ public partial class AdminPage : Page
     private void ShowSummary(AdminStats summary)
     {
         UserCountText.Text = summary.UserCount.ToString("N0", Indonesian);
-        TotalEmissionText.Text = summary.TotalEmission.ToString("N0", Indonesian);
-        var avg = summary.UserCount > 0 ? summary.TotalEmission / summary.UserCount : 0f;
+        TotalEmissionText.Text = summary.EmissionThisMonth.ToString("N0", Indonesian);
+        var avg = summary.UserCount > 0 ? summary.EmissionThisMonth / summary.UserCount : 0f;
         AverageText.Text = avg.ToString("0.#", Indonesian);
     }
 
@@ -95,7 +94,7 @@ public partial class AdminPage : Page
         var rows = AppState.Current.GetChallenges()
             .Select(c =>
             {
-                var builtIn = BuiltInIds.Contains(c.ChallengeId);
+                var builtIn = ChallengeCatalog.IsBuiltIn(c.ChallengeId);
                 return new ChallengeRow(
                     c.ChallengeId,
                     c.Title,
@@ -141,7 +140,11 @@ public partial class AdminPage : Page
             return;
         }
 
-        AppState.Current.AddChallenge(title, description, points, days);
+        if (AppState.Current.AddChallenge(title, description, points, days) is null)
+        {
+            ShowFormError("Challenge gagal disimpan ke database. Periksa koneksi lalu coba lagi.");
+            return;
+        }
 
         CloseForm();
         ShowChallenges();
@@ -151,7 +154,12 @@ public partial class AdminPage : Page
     {
         if (sender is Button { Tag: string challengeId })
         {
-            AppState.Current.DeleteChallenge(challengeId);
+            if (!AppState.Current.DeleteChallenge(challengeId))
+            {
+                ChallengeNoteText.Text = "Challenge gagal dihapus dari database. Periksa koneksi lalu coba lagi.";
+                return;
+            }
+
             ShowChallenges();
         }
     }

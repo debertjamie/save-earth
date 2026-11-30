@@ -15,15 +15,6 @@ public static class Database
     public static bool IsAvailable { get; private set; }
     public static string LastError { get; private set; } = string.Empty;
 
-    // Seed challenges — same IDs as AppState
-    private static readonly (string Id, string Title, string Desc, int Points, int Days, float Target)[] _seedChallenges =
-    [
-        ("public-transport", "Use Public Transport", "Swap private driving for the bus or train for a day.", 50, 7, 2.4f),
-        ("meatless-lunch",   "Meatless Lunch",        "Choose a plant-based lunch instead of meat.",          30, 5, 1.5f),
-        ("lights-off",       "Lights Off",             "Turn off lights and appliances you are not using.",    20, 10, 0.8f),
-        ("short-showers",    "Shorter Showers",        "Keep showers under five minutes to save energy.",      25, 14, 0.6f),
-    ];
-
     public static void Initialize()
     {
         try
@@ -157,6 +148,8 @@ public static class Database
                 emission_factor real NOT NULL DEFAULT 0
             );
 
+            ALTER TABLE questions ADD COLUMN IF NOT EXISTS position int NOT NULL DEFAULT 0;
+
             CREATE TABLE IF NOT EXISTS survey_responses (
                 survey_id text NOT NULL REFERENCES surveys(survey_id) ON DELETE CASCADE,
                 user_id   text NOT NULL REFERENCES users(user_id) ON DELETE CASCADE,
@@ -197,14 +190,16 @@ public static class Database
         }
 
         const string qSql = """
-            INSERT INTO questions (question_id, survey_id, question_text, question_type, emission_factor)
-            VALUES (@qid, @sid, @text, @type, @factor)
-            ON CONFLICT DO NOTHING;
+            INSERT INTO questions (question_id, survey_id, question_text, question_type, emission_factor, position)
+            VALUES (@qid, @sid, @text, @type, @factor, @position)
+            ON CONFLICT (question_id) DO UPDATE SET position = EXCLUDED.position;
             """;
 
-        foreach (var q in survey.Questions)
+        for (var position = 0; position < survey.Questions.Count; position++)
         {
+            var q = survey.Questions[position];
             using var cmd = new NpgsqlCommand(qSql, conn);
+            cmd.Parameters.AddWithValue("position", position);
             cmd.Parameters.AddWithValue("qid", q.QuestionId);
             cmd.Parameters.AddWithValue("sid", survey.SurveyId);
             cmd.Parameters.AddWithValue("text", q.QuestionText);
@@ -275,15 +270,15 @@ public static class Database
             ON CONFLICT DO NOTHING;
             """;
 
-        foreach (var (id, title, desc, points, days, target) in _seedChallenges)
+        foreach (var challenge in ChallengeCatalog.BuiltIn)
         {
             using var cmd = new NpgsqlCommand(sql, conn);
-            cmd.Parameters.AddWithValue("id",     id);
-            cmd.Parameters.AddWithValue("title",  title);
-            cmd.Parameters.AddWithValue("desc",   desc);
-            cmd.Parameters.AddWithValue("points", points);
-            cmd.Parameters.AddWithValue("days",   days);
-            cmd.Parameters.AddWithValue("target", target);
+            cmd.Parameters.AddWithValue("id",     challenge.ChallengeId);
+            cmd.Parameters.AddWithValue("title",  challenge.Title);
+            cmd.Parameters.AddWithValue("desc",   challenge.Description);
+            cmd.Parameters.AddWithValue("points", challenge.RewardPoints);
+            cmd.Parameters.AddWithValue("days",   challenge.TargetDays);
+            cmd.Parameters.AddWithValue("target", challenge.EmissionReductionTarget);
             cmd.ExecuteNonQuery();
         }
     }

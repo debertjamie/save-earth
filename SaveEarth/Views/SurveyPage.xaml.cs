@@ -39,7 +39,12 @@ public partial class SurveyPage : Page
     {
         InitializeComponent();
         _survey = AppState.Current.GetActiveSurvey();
-        _questions = _survey.Questions;
+        _questions = _survey.Questions.Where(q => DemoData.Options.ContainsKey(q.QuestionId)).ToList();
+        if (_questions.Count == 0)
+        {
+            _survey = DemoData.Survey;
+            _questions = _survey.Questions;
+        }
         _answers = new int?[_questions.Count];
 
         if (AppState.Current.CurrentUser is null)
@@ -142,10 +147,12 @@ public partial class SurveyPage : Page
         }
 
         response.Submit();
-        AppState.Current.SaveSurveyResponse(response);
-        SurveySaveNoteText.Text = Database.IsAvailable
+        var saved = AppState.Current.SaveSurveyResponse(response);
+        SurveySaveNoteText.Text = saved
             ? "Hasil survei tersimpan di database."
-            : "Hasil survei belum tersimpan ke database dan akan hilang saat aplikasi ditutup.";
+            : Database.IsAvailable
+                ? "Hasil survei gagal disimpan ke database. Periksa koneksi lalu ulangi survei."
+                : "Hasil survei belum tersimpan ke database dan akan hilang saat aplikasi ditutup.";
 
         var total = response.CalculateTotalEmissions(_questions);
         ShowTotal(total);

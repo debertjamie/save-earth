@@ -1,9 +1,10 @@
+using System.Globalization;
 using Npgsql;
 using SaveEarth.Models;
 
 namespace SaveEarth.Services;
 
-public record AdminStats(int UserCount, float TotalEmission, int SurveyResponseCount, List<MonthlyEmission> MonthlyEmissions);
+public record AdminStats(int UserCount, float EmissionThisMonth, int SurveyResponseCount, List<MonthlyEmission> MonthlyEmissions);
 
 /// <summary>
 /// All DB queries for SaveEarth. Every method is safe: returns a neutral
@@ -12,6 +13,8 @@ public record AdminStats(int UserCount, float TotalEmission, int SurveyResponseC
 /// </summary>
 public class SaveEarthRepository
 {
+    private static readonly CultureInfo Indonesian = new("id-ID");
+
     // ── Users ─────────────────────────────────────────────────────────────────
 
     public bool TryAddUser(User user)
@@ -295,7 +298,11 @@ public class SaveEarthRepository
             }
 
             var questions = new List<Question>();
-            const string qSql = "SELECT question_id, question_text, question_type, emission_factor FROM questions WHERE survey_id = @sid;";
+            const string qSql = """
+                SELECT question_id, question_text, question_type, emission_factor FROM questions
+                WHERE survey_id = @sid
+                ORDER BY position, question_id;
+                """;
             using (var cmd = new NpgsqlCommand(qSql, conn))
             {
                 cmd.Parameters.AddWithValue("sid", surveyId);
@@ -403,20 +410,6 @@ public class SaveEarthRepository
 
     // ── Admin ─────────────────────────────────────────────────────────────────
 
-    public bool IsAdmin(string userId)
-    {
-        if (!Database.IsAvailable) return false;
-        try
-        {
-            using var conn = Database.Open();
-            const string sql = "SELECT COUNT(*) FROM admins WHERE user_id = @uid;";
-            using var cmd = new NpgsqlCommand(sql, conn);
-            cmd.Parameters.AddWithValue("uid", userId);
-            return Convert.ToInt64(cmd.ExecuteScalar()) > 0;
-        }
-        catch (NpgsqlException) { return false; }
-    }
-
     public AdminStats? GetAdminStats()
     {
         if (!Database.IsAvailable) return null;
@@ -428,9 +421,13 @@ public class SaveEarthRepository
             using (var cmd = new NpgsqlCommand("SELECT COUNT(*) FROM users WHERE role = 'User';", conn))
                 userCount = Convert.ToInt32(cmd.ExecuteScalar());
 
-            float totalEmission;
-            using (var cmd = new NpgsqlCommand("SELECT COALESCE(SUM(daily_emission), 0) FROM daily_tracking;", conn))
-                totalEmission = Convert.ToSingle(cmd.ExecuteScalar());
+            float emissionThisMonth;
+            const string monthSql = """
+                SELECT COALESCE(SUM(daily_emission), 0) FROM daily_tracking
+                WHERE date_trunc('month', date) = date_trunc('month', CURRENT_DATE);
+                """;
+            using (var cmd = new NpgsqlCommand(monthSql, conn))
+                emissionThisMonth = Convert.ToSingle(cmd.ExecuteScalar());
 
             int surveyCount;
             using (var cmd = new NpgsqlCommand("SELECT COUNT(*) FROM survey_responses WHERE status = 'Submitted';", conn))
@@ -438,7 +435,7 @@ public class SaveEarthRepository
 
             var monthly = new List<MonthlyEmission>();
             const string mSql = """
-                SELECT to_char(date_trunc('month', date), 'Mon') AS m,
+                SELECT date_trunc('month', date)::date AS m,
                        COALESCE(SUM(daily_emission), 0) AS total
                 FROM daily_tracking
                 GROUP BY date_trunc('month', date)
@@ -450,12 +447,13 @@ public class SaveEarthRepository
             {
                 while (reader.Read())
                 {
-                    monthly.Add(new MonthlyEmission(reader.GetString(0), Convert.ToSingle(reader.GetDouble(1))));
+                    var month = reader.GetDateTime(0).ToString("MMM", Indonesian);
+                    monthly.Add(new MonthlyEmission(month, Convert.ToSingle(reader.GetValue(1))));
                 }
             }
             monthly.Reverse();
 
-            return new AdminStats(userCount, totalEmission, surveyCount, monthly);
+            return new AdminStats(userCount, emissionThisMonth, surveyCount, monthly);
         }
         catch (NpgsqlException) { return null; }
     }
